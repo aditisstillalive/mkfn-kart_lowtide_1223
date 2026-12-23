@@ -1,18 +1,18 @@
-// LOWTIDE entry point: sets up the canvas, runs the screen flow (title → countdown → race → results,
-// with pause), steps the simulation at a fixed rate and draws each frame. ?shot=<scene> renders a
-// screenshot scene instead and holds it still.
+// LOWTIDE entry point: sets up the canvas and the view (tilted WebGL, or top-down without WebGL),
+// runs the screen flow (title → countdown → race → results, with pause), steps the simulation at a
+// fixed rate and draws each frame. ?shot=<scene> renders a screenshot scene instead and holds it.
 
 import { VIEW_W, VIEW_H, SIM_HZ } from './config.js';
 import { TRACKS } from './tracks.js';
 import { installInput, readDriverIntent, wasPressed, takeClicks, endInputFrame } from './input.js';
 import { createRace, stepRace } from './race.js';
-import { createCamera, followKart, shakeCamera } from './camera.js';
-import { createTerrainLayers } from './renderTerrain.js';
-import { renderRace } from './renderScene.js';
+import { createCamera3d, followCamera3d, shakeCamera3d, cycleCameraMode, CAMERA_MODES } from './camera3d.js';
+import { createView } from './view.js';
+import { drawHud, drawToast } from './hud.js';
 import { drawTitle, drawPause, drawResults, hitButton } from './menu.js';
 import { buildTrackGeometry } from './trackGeometry.js';
+import { heightAt } from './heightfield.js';
 import { unlockAudio, setEngine, blip } from './audio.js';
-import { renderShot3d } from './view3d.js';
 import { SCENES } from './shots.js';
 
 const canvas = document.getElementById('game');
@@ -21,27 +21,27 @@ const status = document.getElementById('status');
 canvas.width = VIEW_W;
 canvas.height = VIEW_H;
 
-const params = new URLSearchParams(location.search);
-const shot = params.get('shot');
+const shot = new URLSearchParams(location.search).get('shot');
 
 const app = {
   screen: 'title',
   sel: { track: 0, kart: 0 },
-  world: null, layers: null, cam: null,
+  camMode: 'tide',
+  world: null, cam: null, view: null, toast: null,
   titleGeos: TRACKS.map((t) => buildTrackGeometry(t)),
 };
+
+const groundUnder = (world, k) => Math.max(heightAt(world.field, k.x, k.y), world.tide.level) * 80;
 
 function startAttract() {
   app.world = createRace({ trackIndex: app.sel.track, playerKart: app.sel.kart, seed: 77, allAi: true });
   app.world.countdown = 0.01;
-  app.layers = createTerrainLayers(app.world);
-  app.cam = createCamera(app.world.player.x, app.world.player.y);
+  app.cam = createCamera3d(app.world.player, 'tide');
 }
 
 function startRace() {
   app.world = createRace({ trackIndex: app.sel.track, playerKart: app.sel.kart, seed: (Date.now() % 100000) + 1 });
-  app.layers = createTerrainLayers(app.world);
-  app.cam = createCamera(app.world.player.x, app.world.player.y);
+  app.cam = createCamera3d(app.world.player, app.camMode);
   app.screen = 'race';
   status.textContent = `Racing ${TRACKS[app.sel.track].name}`;
 }
@@ -49,8 +49,10 @@ function startRace() {
 function handleSoundEvents(world) {
   for (const e of world.events) {
     if (e.kind === 'go') blip('go');
+    else if (e.kind === 'beep') blip('beep');
+    else if (e.kind === 'tide') blip(e.rising ? 'tideIn' : 'tideOut');
     else if (e.kind === 'pickup' && e.kart.isPlayer) blip('pickup');
-    else if (e.kind === 'hit' && e.kart.isPlayer) { blip('hit'); shakeCamera(app.cam, 0.35); }
+    else if (e.kind === 'hit' && e.kart.isPlayer) { blip('hit'); shakeCamera3d(app.cam, 0.35); }
     else if (e.kind === 'lap') blip('lap');
     else if (e.kind === 'item' && e.kart.isPlayer && (e.id === 'clam' || e.id === 'surge')) blip('boost');
   }
@@ -71,17 +73,19 @@ function updateTitle(dt) {
   if (wasPressed('Enter') || wasPressed('Space')) { startRace(); return; }
   stepRace(app.world, readDriverIntent(), dt);
   const leader = app.world.standings ? app.world.standings[0] : app.world.player;
-  followKart(app.cam, leader, dt);
+  followCamera3d(app.cam, leader, dt, groundUnder(app.world, leader));
 }
 
 function updateRace(dt) {
   const w = app.world;
   if (wasPressed('Escape')) { app.screen = 'paused'; return; }
   if (wasPressed('KeyR')) { startRace(); return; }
+  if (wasPressed('KeyC')) { app.toast = { text: `CAMERA: ${cycleCameraMode(app.cam)}`, t: 1.4 }; app.camMode = app.cam.mode; }
   stepRace(w, readDriverIntent(), dt);
   handleSoundEvents(w);
-  followKart(app.cam, w.player, dt);
+  followCamera3d(app.cam, w.player, dt, groundUnder(w, w.player));
   setEngine(w.player.speed, true);
+  if (app.toast) { app.toast.t -= dt; if (app.toast.t <= 0) app.toast = null; }
   // The table slides in just after the player crosses the line; the race finishes behind it.
   if (w.phase === 'results' || (w.phase === 'finishing' && w.raceTime - w.finishTime > 0.6)) { app.screen = 'results'; setEngine(0, false); status.textContent = `Finished P${w.player.place}`; }
 }
@@ -102,12 +106,10 @@ function updateMenus() {
 
 function draw() {
   const w = app.world;
-  if (app.screen === 'title') {
-    renderRace(ctx, w, app.layers, app.cam, { hud: false });
-    drawTitle(ctx, app.sel, app.titleGeos);
-    return;
-  }
-  renderRace(ctx, w, app.layers, app.cam, { hud: app.screen !== 'results' });
+  app.view.draw(w, app.cam);
+  if (app.screen === 'title') { drawTitle(ctx, app.sel, app.titleGeos); return; }
+  if (app.screen !== 'results') drawHud(ctx, w);
+  if (app.toast) drawToast(ctx, app.toast.text);
   if (app.screen === 'paused') drawPause(ctx);
   if (app.screen === 'results') drawResults(ctx, w);
 }
@@ -121,30 +123,31 @@ function frame(now) {
   if (app.screen === 'title') { while (acc >= dt) { updateTitle(dt); acc -= dt; if (app.screen !== 'title') break; } }
   else if (app.screen === 'race') { while (acc >= dt) { updateRace(dt); acc -= dt; if (app.screen !== 'race') break; } }
   else { updateMenus(); acc = 0; }
-  if (app.screen === 'results') stepRace(app.world, readDriverIntent(), Math.min(elapsed, 1 / 30));
+  if (app.screen === 'results') {
+    stepRace(app.world, readDriverIntent(), Math.min(elapsed, 1 / 30));
+    followCamera3d(app.cam, app.world.player, elapsed, groundUnder(app.world, app.world.player));
+  }
   acc = Math.min(acc, dt * 4);
   draw();
   endInputFrame();
   requestAnimationFrame(frame);
 }
 
+// A screenshot scene: a real race state seen through one of the play camera modes.
 function renderShot(name) {
   const scene = SCENES[name] ? SCENES[name]() : SCENES.cover();
-  if (new URLSearchParams(location.search).get('view') === '3d' && scene.view3d) {
-    renderShot3d(ctx, scene);
-    status.textContent = `Screenshot scene ${name} (tilted view)`;
-    return;
-  }
-  const layers = createTerrainLayers(scene.world);
-  renderRace(ctx, scene.world, layers, scene.cam, { hud: !scene.showResults });
-  if (scene.showResults) drawResults(ctx, scene.world);
-  status.textContent = `Screenshot scene ${name}`;
+  if (!scene.cam.mode) { const c = createCamera3d(null, 'tide'); c.x = scene.cam.x; c.y = scene.cam.y - 60; c.h = 40; scene.cam = c; }
+  app.view.draw(scene.world, scene.cam);
+  if (scene.showResults) drawResults(ctx, scene.world, true);
+  else drawHud(ctx, scene.world);
+  status.textContent = `Screenshot scene ${name}, ${CAMERA_MODES[scene.cam.mode].label} camera, ${app.view.kind} view`;
 }
 
 window.addEventListener('keydown', unlockAudio, { once: true });
 window.addEventListener('mousedown', unlockAudio, { once: true });
 installInput(canvas);
 
+app.view = await createView(ctx);
 if (shot) renderShot(shot);
 else {
   startAttract();

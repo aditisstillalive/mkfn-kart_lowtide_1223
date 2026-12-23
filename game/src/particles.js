@@ -36,7 +36,11 @@ export function emitKartParticles(world, k, dt) {
         });
       }
     }
-    if (k.prevWheels) for (let w = 0; w < 2; w++) world.skids.push([k.prevWheels[w][0], k.prevWheels[w][1], wheels[w][0], wheels[w][1], k.surface === 'shallow' || k.surface === 'deep' ? 0 : 1]);
+  }
+  // Trails: skid marks while drifting, and a wake whenever the kart ploughs through water.
+  const wet = k.surface === 'shallow' || k.surface === 'deep';
+  if (k.prevWheels && (k.drift.active || (wet && k.speed > 50))) {
+    for (let w = 0; w < 2; w++) world.skids.push([k.prevWheels[w][0], k.prevWheels[w][1], wheels[w][0], wheels[w][1], wet ? 0 : 1, world.time]);
   }
   k.prevWheels = wheels;
   if (k.boostT > 0 || k.surgeT > 0) {

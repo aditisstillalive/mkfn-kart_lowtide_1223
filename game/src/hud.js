@@ -273,3 +273,12 @@ function drawFinishFlash(ctx, world) {
   const p = world.player;
   text(ctx, p.place === 1 ? 'FIRST ACROSS THE LINE!' : `FINISHED ${ORD[p.place - 1]}`, VIEW_W / 2 - 70, VIEW_H / 2 - 60, 56, '#ffd60a', 900, 'center');
 }
+
+// A short message in the middle of the screen, such as the camera mode after pressing C.
+export function drawToast(ctx, msg) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.font = '900 20px system-ui, sans-serif';
+  const w = ctx.measureText(msg).width + 36;
+  panel(ctx, VIEW_W / 2 - w / 2, 150, w, 40, 10);
+  text(ctx, msg, VIEW_W / 2, 177, 20, '#ffffff', 900, 'center');
+}

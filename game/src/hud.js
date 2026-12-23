@@ -218,13 +218,33 @@ function drawTideGauge(ctx, world) {
   });
 }
 
+// Always-on headline: what this lap's tide has done to the course, in one line.
+function drawTideHeadline(ctx, world) {
+  const level = world.tide.level;
+  const bars = world.geo.sandbars;
+  const open = bars.filter((b) => sandbarOpenAt(b, level));
+  const fords = world.track.fords.filter((f) => level >= f.height).length;
+  const x = 282, y = 16, w = VIEW_W - 282 - 282, h = 50;
+  ctx.fillStyle = open.length ? 'rgba(8,96,56,0.92)' : 'rgba(10,46,104,0.92)';
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, 12); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 1.5; ctx.stroke();
+  const arrow = world.tide.t < 1 ? (world.tide.to > world.tide.from ? '▲ ' : '▼ ') : '';
+  text(ctx, `${arrow}LAP ${world.tide.lap + 1}: ${tideWord(level)}`, x + 14, y + 22, 18, '#ffffff', 900);
+  const detail = open.length
+    ? `${open.map((b) => b.name).join(' + ')} OPEN — SHORTCUT${open.length > 1 ? 'S' : ''} UNCOVERED`
+    : `ALL ${bars.length} SANDBARS DROWNED${fords ? ' · ROAD FORD FLOODED' : ''}`;
+  text(ctx, detail, x + 14, y + 42, 13, open.length ? '#b8ffcf' : '#bfe0ff', 900);
+  text(ctx, 'THE TIDE REDRAWS THE TRACK EVERY LAP', x + w - 12, y + 22, 11, 'rgba(255,255,255,0.7)', 800, 'right');
+}
+
 function drawBanner(ctx, world) {
+  drawTideHeadline(ctx, world);
   const b = world.banners[world.banners.length - 1];
   if (!b) return;
   const a = Math.min(1, b.t * 4, (b.life - b.t) * 2);
   ctx.save();
   ctx.globalAlpha = a;
-  const w = 520, x = VIEW_W / 2 - w / 2 - 70, y = 18;
+  const w = 520, x = VIEW_W / 2 - w / 2, y = 78;
   ctx.fillStyle = b.open ? 'rgba(10,110,60,0.9)' : 'rgba(10,50,110,0.9)';
   ctx.beginPath(); ctx.roundRect(x, y, w, 70 + b.lines.length * 20, 14); ctx.fill();
   ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();

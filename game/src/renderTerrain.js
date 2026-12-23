@@ -60,6 +60,9 @@ export function bakeWater(layers, world) {
   const level = world.tide.level;
   if (Math.abs(level - layers.bakedLevel) < 0.002) return;
   layers.bakedLevel = level;
+  // The strandline: a band of washed-up weed where the highest tide so far reached.
+  const mark = world.tide.highMark ?? level;
+  const showMark = mark - level > 0.05;
   const pal = layers.pal, d = layers.waterImg.data, H = field.height, grain = layers.grain;
   for (let k = 0; k < H.length; k++) {
     const depth = level - H[k];
@@ -80,6 +83,11 @@ export function bakeWater(layers, world) {
     } else if (depth > -0.07) {
       const t = 1 + depth / 0.07;
       d[o] = pal.wet[0]; d[o + 1] = pal.wet[1]; d[o + 2] = pal.wet[2]; d[o + 3] = 30 + 90 * t;
+    } else if (showMark && Math.abs(H[k] - mark) < 0.007 && grain[k] > 0.38) {
+      d[o] = 52; d[o + 1] = 70; d[o + 2] = 34; d[o + 3] = 150 + grain[k] * 100;
+    } else if (showMark && H[k] < mark) {
+      // Sand the sea has only just left is still damp.
+      d[o] = pal.wet[0]; d[o + 1] = pal.wet[1]; d[o + 2] = pal.wet[2]; d[o + 3] = 28;
     } else {
       d[o + 3] = 0;
     }

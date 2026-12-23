@@ -99,10 +99,6 @@ export function uploadMesh(gl, mesh, usage) {
   return out;
 }
 
-export function freeMesh(gl, m) {
-  for (const b of [m.pos, m.nrm, m.col, m.idx]) if (b) gl.deleteBuffer(b);
-}
-
 export function bindAttribute(gl, loc, buffer, size) {
   if (loc === undefined || loc < 0) return;
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer);

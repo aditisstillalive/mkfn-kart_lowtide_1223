@@ -1,7 +1,6 @@
 // What a wheel is on, right now: packed road, kerb, hard sandbar crest, wet sand, soft sand,
 // shallows or deep water. Decided from the heightfield against the current tide level.
 
-import { SURFACES } from './config.js';
 import { heightAt, cellAt } from './heightfield.js';
 import { sandbarOpenAt } from './tide.js';
 
@@ -30,6 +29,3 @@ export function surfaceKindAt(world, x, y) {
   return 'soft';
 }
 
-export function surfaceAt(world, x, y) {
-  return SURFACES[surfaceKindAt(world, x, y)];
-}

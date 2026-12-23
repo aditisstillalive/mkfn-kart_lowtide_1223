@@ -1,9 +1,6 @@
-// Screenshot scenes (?shot=cover|high|grid|finish). Each runs real races of this game from seeds
-// with every kart on autopilot at the fixed time step, scores candidate moments as the player's own
-// camera would show them (karts, tags and item boxes projected to the screen, none under a HUD
-// panel, karts apart, the action in frame), then replays the best seed to the best moment. The
-// camera is the play camera settled on the player in one of its named modes; nothing is painted
-// that the game would not draw in that moment.
+// Screenshot scenes (?shot=cover|high|grid|finish): real autopilot races from seeds, each moment
+// scored as the player's own camera (a named play mode) shows it — karts apart, nothing under the
+// HUD, the action in frame — then the best seed is replayed to the best moment.
 
 import { SIM_HZ, VIEW_W, VIEW_H } from './config.js';
 import { createRace, stepRace } from './race.js';
@@ -40,8 +37,7 @@ function playCamera(world, mode) {
   return cam;
 }
 
-// How a moment looks through the camera: screen spots for karts (body and tag), and a penalty for
-// anything under a HUD panel or the tide banner, or karts piled on one another.
+// A moment through the camera: kart screen spots, and a penalty for anything under the HUD or banner.
 function lookThrough(world, cam) {
   const { vp } = cameraMatrix(cam, VIEW_W, VIEW_H);
   const at = (x, y, lift = 10) => projectPoint(vp, x, Math.max(heightAt(world.field, x, y), world.tide.level - 0.06) * HEIGHT_SCALE + lift, y, VIEW_W, VIEW_H);
@@ -65,8 +61,7 @@ function lookThrough(world, cam) {
   return { at, covered, shown, bad, minGap, player };
 }
 
-// Try each seed's race from its starting moment for a window of steps and keep the best-scoring
-// moment; then replay that seed to that step. `act` runs before every step (scripted item use).
+// Best-scoring step over each seed's window, then that seed replayed to it; `act` runs each step.
 function bestMoment(seeds, start, seconds, score, act = () => {}) {
   let best = null;
   for (const seed of seeds) {
@@ -86,8 +81,7 @@ function bestMoment(seeds, start, seconds, score, act = () => {}) {
 }
 
 export const SCENES = {
-  // Lap 2 at low tide on Gullwing Flats, CLOSE camera: the player mid-drift on the uncovered bar with
-  // tier sparks and a clam boost flaming, both legs of the U in frame, rivals close behind.
+  // Gullwing lap 2, low tide, CLOSE camera: mid-drift on the open bar with a clam boost, rivals close.
   cover() {
     const start = (seed) => {
       const w = createRace({ trackIndex: 0, playerKart: 0, seed, allAi: true });
@@ -117,8 +111,7 @@ export const SCENES = {
     const world = bestMoment([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], start, 4, score, act);
     return { world, cam: playCamera(world, 'close') };
   },
-  // Lap 1 at high tide, the same corner from the TIDE VIEW camera: breakers over the drowned bar,
-  // a rival who gambled on it wallowing in deep water, and a gull striking a kart that spins.
+  // Same corner, lap 1 high tide, TIDE VIEW: breakers on the drowned bar, a gambler wallowing, a gull strike.
   high() {
     const start = (seed) => {
       const w = createRace({ trackIndex: 0, playerKart: 0, seed, allAi: true });
@@ -153,15 +146,13 @@ export const SCENES = {
     const world = bestMoment([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], start, 2.6, score);
     return { world, cam: playCamera(world, 'tide') };
   },
-  // The start grid on Saltmarsh Sprint mid-countdown, as the player sees it from the back row:
-  // all six karts, the start arch with its lights, and the first item boxes on the road ahead.
+  // Saltmarsh grid mid-countdown from the back row: six karts, the arch lights, item boxes ahead.
   grid() {
     const world = createRace({ trackIndex: 1, playerKart: 2, seed: 3 });
     runUntil(world, (w) => w.countdown < 1.5);
     return { world, cam: playCamera(world, 'tide') };
   },
-  // Lighthouse Spit at sunset: the player crosses the line first with the lighthouse beyond, rivals
-  // behind, and the slim results column beside them while the rest still race.
+  // Lighthouse Spit at sunset: first across the line, lighthouse beyond, results column beside.
   finish() {
     const start = (seed) => {
       const w = createRace({ trackIndex: 2, playerKart: 0, seed, allAi: true });

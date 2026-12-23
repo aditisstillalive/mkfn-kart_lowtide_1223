@@ -127,11 +127,7 @@ function describeSandbar(geo, bar) {
   const a = bar.path[0], b = bar.path[bar.path.length - 1];
   const entry = nearestSample(geo, a[0], a[1]).idx;
   const exit = nearestSample(geo, b[0], b[1]).idx;
-  let skipped = (exit - entry + geo.n) % geo.n;
-  return { ...bar, entryIdx: entry, exitIdx: exit, skippedLength: skipped * geo.step };
+  return { ...bar, entryIdx: entry, exitIdx: exit };
 }
 
 // Signed lateral offset of a point from the centreline at sample i (positive = right of travel).
-export function lateralOffset(geo, i, px, py) {
-  return (px - geo.x[i]) * -geo.ty[i] + (py - geo.y[i]) * geo.tx[i];
-}

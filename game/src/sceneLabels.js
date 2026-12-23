@@ -5,14 +5,14 @@
 import { projectPoint } from './math3d.js';
 import { sandbarOpen } from './tide.js';
 
-export function kartScreenSpots(world, frame, w, h) {
+function kartScreenSpots(world, frame, w, h) {
   return world.karts.map((k) => {
     const y = frame.standY(k.x, k.y);
     return { k, body: projectPoint(frame.vp, k.x, y + 10, k.y, w, h), top: projectPoint(frame.vp, k.x, y + 34, k.y, w, h) };
   }).filter((s) => s.body && s.top);
 }
 
-export function barBoardSpot(world, frame, bar, w, h) {
+function barBoardSpot(world, frame, bar, w, h) {
   const mid = bar.path[Math.floor(bar.path.length / 2)];
   return projectPoint(frame.vp, mid[0], frame.standY(mid[0], mid[1] + bar.radius + 40), mid[1] + bar.radius + 40, w, h);
 }

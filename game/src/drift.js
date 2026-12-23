@@ -7,7 +7,7 @@ export function createDriftState() {
   return { active: false, dir: 0, charge: 0, tier: 0, hop: 0 };
 }
 
-export function tierForCharge(charge) {
+function tierForCharge(charge) {
   let tier = 0;
   DRIFT.tiers.forEach((t, i) => { if (charge >= t.at) tier = i + 1; });
   return tier;

@@ -4,7 +4,6 @@
 const held = new Set();
 const pressed = new Set();
 const clicks = [];
-let pointer = { x: 0, y: 0 };
 
 export function installInput(canvas) {
   window.addEventListener('keydown', (e) => {
@@ -18,8 +17,7 @@ export function installInput(canvas) {
     const r = canvas.getBoundingClientRect();
     return { x: ((e.clientX - r.left) / r.width) * canvas.width, y: ((e.clientY - r.top) / r.height) * canvas.height };
   };
-  canvas.addEventListener('mousemove', (e) => { pointer = toCanvas(e); });
-  canvas.addEventListener('mousedown', (e) => { pointer = toCanvas(e); clicks.push(pointer); });
+  canvas.addEventListener('mousedown', (e) => clicks.push(toCanvas(e)));
 }
 
 const any = (...codes) => codes.some((c) => held.has(c));
@@ -41,10 +39,6 @@ export function wasPressed(code) {
 
 export function takeClicks() {
   return clicks.splice(0, clicks.length);
-}
-
-export function pointerPos() {
-  return pointer;
 }
 
 export function endInputFrame() {

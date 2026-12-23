@@ -101,7 +101,7 @@ function spectator(rng) {
 }
 
 // Pillars either side of the line and a banner beam; the lamps on top of it are drawn live.
-export function startArchFrame(geo) {
+function startArchFrame(geo) {
   const hw = geo.halfWidth + 14;
   const m = newMesh(), y0 = geo.roadH[0] * HEIGHT_SCALE;
   const p = (off, y) => [geo.x[0] - geo.ty[0] * off, y0 + y, geo.y[0] + geo.tx[0] * off];

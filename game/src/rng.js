@@ -22,7 +22,7 @@ function hash2(ix, iy, seed) {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
-export function valueNoise(x, y, seed) {
+function valueNoise(x, y, seed) {
   const ix = Math.floor(x), iy = Math.floor(y);
   const fx = x - ix, fy = y - iy;
   const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);

@@ -21,7 +21,7 @@ def main():
     tmp = tempfile.mkdtemp(prefix='lowtide-shots-')
     paths = ['/' + s['query'] for s in scenes]
     cmd = ['node', os.path.expanduser('~/.makefun/judge-check.mjs'), os.path.join(ROOT, 'game'), *paths,
-           '--shots', tmp, '--wait', '3000']
+           '--shots', tmp, '--wait', '9000']
     if subprocess.call(cmd) != 0:
         sys.exit('judge-check failed: screenshots not updated')
     out_dir = os.path.join(ROOT, 'screenshots')

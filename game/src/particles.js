@@ -1,8 +1,7 @@
 // Particles and skid marks: drift sparks coloured by charge tier, boost flames, water spray in the
-// shallows, sand dust off-road, splash rings, hit stars and pickup glints. Pure visuals.
+// shallows, sand dust off-road, splash spray, hit stars and pickup glints. Pure visuals.
 
 import { tierColor } from './drift.js';
-import { ITEMS } from './items.js';
 
 const MAX = 1400;
 
@@ -71,20 +70,15 @@ export function emitKartParticles(world, k, dt) {
 export function emitEventParticles(world, e) {
   const ps = world.particles, rng = world.rng;
   if (e.kind === 'splash') {
-    add(ps, { kind: 'ring', x: e.x, y: e.y, vx: 0, vy: 0, life: 0.7, t: 0, color: '#ffffff', size: e.r });
     for (let i = 0; i < 18; i++) {
       const a = rng.range(0, Math.PI * 2), v = rng.range(60, 220);
       add(ps, { kind: 'spray', x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.6, t: 0, color: '#e9fdff', size: 5 });
     }
-  } else if (e.kind === 'hit') {
-    add(ps, { kind: 'ring', x: e.x, y: e.y, vx: 0, vy: 0, life: 0.45, t: 0, color: '#fff36b', size: 34 });
   } else if (e.kind === 'pickup') {
     for (let i = 0; i < 10; i++) {
       const a = rng.range(0, Math.PI * 2), v = rng.range(40, 140);
       add(ps, { kind: 'spark', x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.4, t: 0, color: '#9ff7ff', size: 3 });
     }
-  } else if (e.kind === 'item' && e.id === 'surge') {
-    add(ps, { kind: 'ring', x: e.kart.x, y: e.kart.y, vx: 0, vy: 0, life: 0.6, t: 0, color: ITEMS.surge.color, size: 70 });
   }
 }
 

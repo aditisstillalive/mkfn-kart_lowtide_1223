@@ -124,7 +124,7 @@ export function createScene3d(canvas) {
     const spin = world.time * 1.3, bob = Math.sin(world.time * 2.6) * 2;
     for (const p of world.pickups) {
       if (p.respawn > 0) continue;
-      draw(P.box, placeModel(p.x, standY(world, p.x, p.y) + 17 + bob, p.y, spin, p.glass ? 0.8 : 1));
+      draw(P.box, placeModel(p.x, standY(world, p.x, p.y) + 17 + bob, p.y, spin));
     }
     for (const h of world.hazards) {
       if (h.kind === 'anchor') {
@@ -217,7 +217,7 @@ export function createScene3d(canvas) {
       const f = Math.max(0, 1 - p.t / p.life);
       const lift = p.kind === 'spray' ? 5 + (1 - f) * 16 : p.kind === 'star' ? 26 : 5;
       pos.set([p.x, standY(world, p.x, p.y) + lift, p.y], i * 3);
-      col.set([...hexToRgb(p.color), p.kind === 'ring' ? 0 : f * 0.95], i * 4);
+      col.set([...hexToRgb(p.color), f * 0.95], i * 4);
       size[i] = p.size * (p.kind === 'spray' || p.kind === 'dust' ? 3.4 : p.kind === 'spark' ? 4.6 : 3.4) * (p.kind === 'flame' ? f + 0.5 : 1);
     });
     resetAttributes();

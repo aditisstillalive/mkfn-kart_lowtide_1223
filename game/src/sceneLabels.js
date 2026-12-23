@@ -23,7 +23,6 @@ export function drawSceneLabels(ctx, world, frame) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const spots = kartScreenSpots(world, frame, W, H).sort((a, b) => b.body.y - a.body.y);
-  // A kart's screen box grows with its projected height.
   const bodies = spots.map(({ k, body, top }) => {
     const r = Math.max(20, (body.y - top.y) * 1.25);
     return { k, x0: body.x - r, x1: body.x + r, y0: top.y, y1: body.y + r * 0.6 };
@@ -39,6 +38,7 @@ export function drawSceneLabels(ctx, world, frame) {
     const w = ctx.measureText(label).width + size * 1.3;
     if (s.x < -200 || s.x > W + 200) continue;
     s.x = Math.max(w / 2 + 48, Math.min(W - w / 2 - 48, s.x)); // the whole board on screen, off every kart
+    s.y = Math.min(H - size * 2, s.y);
     const hit = (r) => s.x - w / 2 < r.x1 && s.x + w / 2 > r.x0 && s.y - size < r.y1 && s.y + size > r.y0;
     for (let n = 0; n < 40 && bodies.some(hit); n++) s.y += 6;
     if (Object.values(HUD_PANELS).some((p) => hit({ x0: p.x, x1: p.x + p.w, y0: p.y, y1: p.y + p.h }))) continue;
@@ -64,6 +64,7 @@ export function drawSceneLabels(ctx, world, frame) {
       if (!hits(rect)) break;
       lift += 4;
     } while (lift < 220);
+    if (world.player.finished && rect.x1 > 930 && rect.y0 < 560) continue; // under the results
     placed.push(rect);
     if (lift > 0) {
       ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 1.5;

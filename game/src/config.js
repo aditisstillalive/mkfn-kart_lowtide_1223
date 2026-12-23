@@ -50,7 +50,6 @@ export const SURFACES = {
 
 export const RACE = { laps: 3, countdown: 3.0, tideTurnSeconds: 5.0, finishCoolDown: 6 };
 
-// Six karts, six colours chosen to stand apart from sand and sea.
 export const ROSTER = [
   { id: 'marlow', name: 'MARLOW', color: '#ff3b30', trim: '#ffd9d6', skill: 1.0 },
   { id: 'sunny', name: 'SUNNY', color: '#ffd60a', trim: '#5b4a00', skill: 0.985 },

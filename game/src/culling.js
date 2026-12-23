@@ -1,6 +1,5 @@
 // What the camera can see: boxes against the view-projection, tiles merged into index ranges.
 
-// True unless all eight corners of the box lie outside one clip plane.
 export function boxVisible(vp, [x0, y0, z0, x1, y1, z1]) {
   let out = 0b111111;
   for (const x of [x0, x1]) for (const y of [y0, y1]) for (const z of [z0, z1]) {
@@ -14,7 +13,6 @@ export function boxVisible(vp, [x0, y0, z0, x1, y1, z1]) {
   return false;
 }
 
-// Index ranges [start, count] of the visible tiles, neighbours in the buffer merged into one.
 export function visibleRanges(vp, tiles) {
   const ranges = [];
   for (const t of tiles) {
@@ -26,7 +24,6 @@ export function visibleRanges(vp, tiles) {
   return ranges;
 }
 
-// Splits a triangle-soup mesh into square regions by triangle centre, each with its bounding box.
 export function splitByRegion(mesh, size) {
   const bins = new Map();
   for (let t = 0; t < mesh.pos.length; t += 9) {

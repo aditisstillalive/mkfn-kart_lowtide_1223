@@ -17,7 +17,6 @@ export function tierColor(tier) {
   return tier > 0 ? DRIFT.tiers[tier - 1].color : '#ffffff';
 }
 
-// Returns the boost seconds earned when a drift ends this step, else 0.
 export function updateDrift(drift, intent, speed, chargeMul, dt) {
   if (!drift.active) {
     if (intent.drift && Math.abs(intent.steer) >= DRIFT.minSteer && speed >= DRIFT.minSpeed && !drift.blocked) {

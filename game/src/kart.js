@@ -17,13 +17,11 @@ export function createKart(spec, index, x, y, heading) {
   };
 }
 
-// A boost never shortens or downgrades one already running.
 export function giveBoost(kart, seconds, tier = 0) {
   kart.boostTier = kart.boostT > 0 ? Math.max(kart.boostTier, tier) : tier;
   kart.boostT = Math.max(kart.boostT, seconds);
 }
 
-// A hit spins the kart once. Returns true if it took effect.
 export function spinOut(kart) {
   if (kart.spinT > 0 || kart.immuneT > 0 || kart.surgeT > 0 || kart.finished) return false;
   if (kart.shield) {
@@ -59,7 +57,6 @@ export function stepKart(kart, intent, world, dt) {
     vl *= Math.exp(-4 * dt);
   } else {
     const boosting = kart.boostT > 0 || kart.surgeT > 0;
-    // A boost lifts you over soft sand and shallows, but deep water still holds you back.
     const surfSpeed = boosting && kart.surface !== 'deep' ? Math.max(surf.speed, 0.92) : surf.speed;
     const maxV = KART.maxSpeed * (kart.ai ? kart.ai.skill : 1) * surfSpeed * (boosting ? (kart.surgeT > 0 ? 1.55 : KART.boostMul) : 1);
     if (intent.throttle && vf < maxV) vf += (KART.accel * surf.accel + (boosting ? KART.boostAccel : 0)) * dt;
@@ -118,7 +115,6 @@ export function resolveKartBumps(karts) {
         const imp = rel * 0.6;
         a.vx += nx * imp; a.vy += ny * imp; b.vx -= nx * imp; b.vy -= ny * imp;
       }
-      // A surging kart bowls others over.
       if (a.surgeT > 0) spinOut(b);
       if (b.surgeT > 0) spinOut(a);
     }

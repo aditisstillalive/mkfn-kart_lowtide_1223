@@ -133,7 +133,6 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-// A screenshot scene: a real race state through one of the game's cameras.
 function renderShot(name) {
   const scene = SCENES[name] ? SCENES[name]() : SCENES.cover();
   app.view.draw(scene.world, scene.cam);

@@ -1,16 +1,17 @@
-// The race camera: CHASE and TIDE VIEW look north, LOW swings behind the kart (C); START on the grid.
+// The race camera: CHASE, CLOSE and TIDE VIEW look north, LOOK BACK faces the kart (C); START, FINISH.
 
 import { perspective, lookAt, multiply } from './math3d.js';
 import { heightAt } from './heightfield.js';
 
 export const CAMERA_MODES = {
   chase: { label: 'CHASE', dist: 330, pitch: 0.58, lead: 0.2, ahead: 40, wideDist: 520, widePitch: 0.7 },
-  low: { label: 'LOW', dist: 250, pitch: 0.24, lead: 0.05, ahead: 30, turn: Math.PI, swing: 0.9 }, // behind, swung out in a drift
+  close: { label: 'CLOSE', dist: 300, pitch: 0.56, lead: 0.04, ahead: 10 },
+  back: { label: 'LOOK BACK', dist: 400, pitch: 0.34, lead: 0, ahead: -70, turn: 0.4 }, // ahead of the kart, facing it
   tide: { label: 'TIDE VIEW', dist: 800, pitch: 0.74, lead: 0.32, ahead: 110 },
   start: { label: 'START', dist: 520, pitch: 0.34 }, // countdown only; C never selects it
   finish: { label: 'FINISH', dist: 420, pitch: 0.2, lead: 0, ahead: -90, turn: 0.5 }, // after the line, looking back
 };
-const PLAY_MODES = ['chase', 'low', 'tide'];
+const PLAY_MODES = ['chase', 'close', 'back', 'tide'];
 const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 export const groundUnder = (world, p) => Math.max(heightAt(world.field, p.x, p.y), world.tide.level) * 80;
 
@@ -43,7 +44,7 @@ function aimAt(kart, m) {
   const h = facing(kart);
   return [kart.x + kart.vx * m.lead + Math.cos(h) * m.ahead, kart.y + kart.vy * m.lead + Math.sin(h) * m.ahead];
 }
-const yawFor = (kart, m, e = facing(kart) + m.turn + (kart.drift.active ? kart.drift.dir * (m.swing ?? 0) : 0)) => (m.turn == null ? 0 : Math.atan2(Math.cos(e), Math.sin(e)));
+const yawFor = (kart, m, e = facing(kart) + m.turn) => (m.turn == null ? 0 : Math.atan2(Math.cos(e), Math.sin(e)));
 
 export function settleCamera3d(cam, kart, groundH = 0, pull) {
   const m = CAMERA_MODES[cam.mode];

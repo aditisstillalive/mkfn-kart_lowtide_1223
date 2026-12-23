@@ -244,7 +244,7 @@ export function createScene3d(canvas) {
       pos.set([p.x, standY(world, p.x, p.y) + lift, p.y], i * 3);
       col.set(hexToRgb(p.color), i * 4);
       col[i * 4 + 3] = f * 0.95;
-      size[i] = p.size * (p.kind === 'spray' || p.kind === 'dust' ? 3.4 : p.kind === 'spark' ? 4.6 : 3.4) * (p.kind === 'flame' ? f + 0.5 : 1);
+      size[i] = p.size * (p.kind === 'spark' ? 4.6 : 3.4);
     });
     resetAttributes();
     gl.useProgram(points.program);

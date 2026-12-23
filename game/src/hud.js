@@ -157,7 +157,6 @@ function drawCountdown(ctx, world) {
   text(ctx, 'HOLD ↑ TO REV · DRIFT WITH SPACE · ITEMS WITH X · C CAMERA', VIEW_W / 2, 92, 14, '#ffffff', 800, 'center');
 }
 
-// A short message mid-screen, such as the camera mode after C.
 export function drawToast(ctx, msg) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.font = '900 20px system-ui, sans-serif';

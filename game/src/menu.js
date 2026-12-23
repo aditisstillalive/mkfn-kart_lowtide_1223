@@ -94,7 +94,6 @@ export function drawPause(ctx) {
   button(ctx, 'menu', 'QUIT TO MENU (M)', VIEW_W / 2 - 150, 520, 300, 56);
 }
 
-// A slim results column, so the finish stays in view beside it.
 export function drawResults(ctx, world) {
   buttons = [];
   ctx.setTransform(1, 0, 0, 1, 0, 0);

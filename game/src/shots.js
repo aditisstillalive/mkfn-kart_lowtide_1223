@@ -71,39 +71,54 @@ function bestMoment(seeds, start, seconds, score, act = () => {}) {
   return world;
 }
 
+// A bar pole in front of a kart.
+function poleBlocks(world, view, s) {
+  const bar = world.geo.sandbars[0], r = bar.radius * 0.7;
+  for (let i = 0; i + 1 < bar.path.length; i++) {
+    const [ax, ay] = bar.path[i], [bx, by] = bar.path[i + 1], len = Math.hypot(bx - ax, by - ay), nx = -(by - ay) / len, ny = (bx - ax) / len;
+    for (let d = 60; d < len - 20; d += 90) for (const side of [-r, r]) {
+      const q = view.at(ax + (bx - ax) * d / len + nx * side, ay + (by - ay) * d / len + ny * side, 8);
+      if (q && q.depth < s.body.depth + 30 && Math.abs(q.x - s.body.x) < 15000 / s.body.depth && q.y > s.body.y - 30000 / s.body.depth) return true;
+    }
+  }
+  return false;
+}
+
+// Gullwing lap 2: the hero mid-drift on the open bar through one camera, karts whole and clear.
+function barMoment(mode, judge) {
+  const start = (seed) => {
+    const w = createRace({ trackIndex: 0, playerKart: 0, seed, allAi: true });
+    w.player.ai.nerve = 1;
+    w.player.ai.holdItems = true;
+    const entry = w.geo.sandbars[0].entryIdx;
+    if (!runUntil(w, (r) => lapIndex(r, r.player) === 1 && r.tide.t >= 0.6 && r.player.sampleIdx > entry - 60, 90)) return null;
+    hand(w.player, 'clam', 3);
+    return w;
+  };
+  const act = (w) => {
+    const p = w.player;
+    if (!w.clamFired && p.drift.tier >= 1 && onBar(w, p, 0)) { useItem(p, w); w.clamFired = true; }
+  };
+  const score = (w) => {
+    const p = w.player, bar = w.geo.sandbars[0];
+    if (!onBar(w, p, 0) || !p.drift.active || p.surface !== 'hard') return -Infinity;
+    const view = lookThrough(w, playCamera(w, mode)), me = view.player;
+    const edge = (b, r = 40000 / b.depth) => Math.abs(b.x) < r || Math.abs(b.x - VIEW_W) < r || Math.abs(b.y - VIEW_H) < r; // cut by the frame
+    const flaws = w.karts.map((k) => ({ k, body: view.at(k.x, k.y) })).filter((s) => s.body && s.body.depth < 2500).reduce((n, s) => n + (edge(s.body) ? 400 : 0) + (poleBlocks(w, view, s) ? 60 : 0), 0);
+    const ends = [bar.path[0], bar.path[2]].map(([x, y]) => view.at(x, y, 0)).filter((e) => e && e.x > 40 && e.x < VIEW_W - 40 && e.y > 120).length;
+    return p.drift.tier * 30 + (p.boostT > 0 ? 50 : 0) + ends * 25 - Math.hypot(p.x - bar.path[1][0], p.y - bar.path[1][1]) / 3
+      - flaws - view.bad * 60 - (view.minGap < 140 ? 300 : 0) + judge(w, view, me, view.shown.filter((s) => s.k !== p));
+  };
+  const world = bestMoment([...Array(24).keys()].map((i) => i + 1), start, 4, score, act);
+  return { world, cam: playCamera(world, mode) };
+}
+
 export const SCENES = {
-  // Gullwing lap 2, LOW camera: the hero mid-drift on the open bar, boosting, rivals near.
-  cover() {
-    const start = (seed) => {
-      const w = createRace({ trackIndex: 0, playerKart: 0, seed, allAi: true });
-      w.player.ai.nerve = 1;
-      w.player.ai.holdItems = true;
-      const entry = w.geo.sandbars[0].entryIdx;
-      if (!runUntil(w, (r) => lapIndex(r, r.player) === 1 && r.tide.t >= 0.6 && r.player.sampleIdx > entry - 60, 90)) return null;
-      hand(w.player, 'clam', 3);
-      return w;
-    };
-    const act = (w) => {
-      const p = w.player;
-      if (!w.clamFired && p.drift.tier >= 1 && onBar(w, p, 0)) { useItem(p, w); w.clamFired = true; }
-    };
-    const score = (w) => {
-      const p = w.player, bar = w.geo.sandbars[0];
-      if (!onBar(w, p, 0) || !p.drift.active || p.surface !== 'hard') return -Infinity;
-      const view = lookThrough(w, playCamera(w, 'low')), me = view.player;
-      const mid = Math.hypot(p.x - bar.path[1][0], p.y - bar.path[1][1]);
-      if (mid > 160 || !(p.boostT > 0) || view.shown.some((s) => s.k !== p && s.body.depth < me.depth * 1.1)) return -Infinity;
-      const rivals = view.shown.filter((s) => s.k !== p && !view.covered(s.body, 90) && Math.hypot(s.body.x - me.x, s.body.y - me.y) > 240);
-      const cut = w.karts.map((k) => view.at(k.x, k.y)).filter((b) => b && b.depth < 1500 && Math.abs(b.x - VIEW_W / 2) > VIEW_W / 2 - 80 && Math.abs(b.x - VIEW_W / 2) < VIEW_W / 2 + 300).length;
-      const gap = (s) => s.k.total - p.total;
-      const near = rivals.filter((s) => Math.abs(gap(s)) < 200 && s.body.depth < me.depth * 1.4).length, ahead = rivals.some((s) => gap(s) >= 200 && s.body.y > 220);
-      const third = Math.min(Math.abs(me.x - VIEW_W / 3), Math.abs(me.x - VIEW_W * 2 / 3));
-      return p.drift.tier * 30 + (p.boostT > 0 ? 40 : 0) + Math.min(2, near) * 60 + (ahead ? 50 : 0) - third / 4
-        - cut * 50 - view.bad * 15 - Math.abs(me.y - VIEW_H * 0.6) / 6 - mid / 3;
-    };
-    const world = bestMoment([...Array(24).keys()].map((i) => i + 1), start, 4, score, act);
-    return { world, cam: playCamera(world, 'low') };
-  },
+  // A: CLOSE camera, the hero large near the centre with rivals around.
+  cover: () => barMoment('close', (w, view, me, rivals) => Math.min(3, rivals.length) * 70 - Math.hypot(me.x - VIEW_W / 2, me.y - VIEW_H * 0.55) / 6),
+  // B: LOOK BACK, the hero coming at us off-centre, rivals behind him on the bar.
+  coverb: () => barMoment('back', (w, view, me, rivals) => Math.min(2, rivals.filter((s) => s.k.total < w.player.total && s.k.total > w.player.total - 400).length) * 70
+    - rivals.filter((s) => s.body.depth < me.depth * 1.1).length * 150 - Math.min(Math.abs(me.x - VIEW_W / 3), Math.abs(me.x - VIEW_W * 2 / 3)) / 4),
   // Lap 1 high tide, CHASE camera: a rival bogged on the drowned bar, a gull striking the player.
   high() {
     const start = (seed) => {

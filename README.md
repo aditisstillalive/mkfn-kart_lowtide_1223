@@ -18,8 +18,8 @@ node serve.ts        # then open http://localhost:8080
 ```
 
 Arrows / WASD steer and throttle, Space or Shift to drift (hold through a corner to charge sparks),
-X or E to fire the held item, C switches camera (CHASE / LOW behind the kart / TIDE VIEW), R
-restarts, Esc pauses. Past the line a FINISH camera turns round to watch the chasers come in.
+X or E to fire the held item, C switches camera (CHASE / CLOSE / LOOK BACK / TIDE VIEW),
+R restarts, Esc pauses. Past the line a FINISH camera turns round to watch the chasers come in.
 
 The race is drawn in 3D with raw WebGL (no libraries, nothing loaded from the network); where WebGL
 is unavailable it falls back to a top-down view of the same race. `npm test` runs the rules tests

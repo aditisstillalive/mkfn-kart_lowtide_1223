@@ -168,7 +168,7 @@ test('one key press acts exactly once, whatever the number of sim steps in its f
     press('KeyC'); press('ArrowDown'); press('KeyX');
     frame(steps);
     for (let f = 0; f < 3; f++) frame(1);
-    assert.equal(cam.mode, 'low', `camera with ${steps} steps`);
+    assert.equal(cam.mode, 'close', `camera with ${steps} steps`);
     assert.equal(kart, 1, `kart selection with ${steps} steps`);
     assert.equal(fired, 1, `item fire with ${steps} steps`);
   }

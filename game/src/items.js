@@ -15,7 +15,6 @@ export const ITEMS = {
 
 export const ITEM_ORDER = ['clam', 'kelp', 'buoy', 'anchor', 'gull', 'surge'];
 
-// place 1..n → normalised back-ness 0..1 → weighted draw.
 export function itemOddsForPlace(place, count) {
   const back = count > 1 ? (place - 1) / (count - 1) : 0;
   return ITEM_ORDER.map((id) => {

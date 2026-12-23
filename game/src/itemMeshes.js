@@ -53,6 +53,12 @@ export function markerPole(color) {
   return m;
 }
 
+export function chevron() {
+  const m = newMesh(), c = [0.98, 0.97, 0.9, 1];
+  for (const k of [-1, 1]) pushQuad(m, [0, 0, 9], [k * 13, 0, -5], [k * 13, 0, -11], [0, 0, 3], c, UP);
+  return m;
+}
+
 export function lamp(color) {
   const m = newMesh();
   addBox(m, 0, 0, 0, 14, 8, 16, [0.1, 0.1, 0.12]);

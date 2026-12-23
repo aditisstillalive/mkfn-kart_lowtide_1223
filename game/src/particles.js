@@ -30,13 +30,12 @@ export function emitKartParticles(world, k, dt) {
       if (tier > 0 && !i) add(ps, { kind: 'spark', x: wx, y: wy, vx, vy, life: 0.22, t: 0, color: tierColor(tier), size: 0.9 + tier * 0.3 });
     }
   }
-  // Trails: skid marks while drifting, and a wake whenever the kart ploughs through water.
   const wet = k.surface === 'shallow' || k.surface === 'deep';
   if (k.prevWheels && (k.drift.active || (wet && k.speed > 50))) {
     for (let w = 0; w < 2; w++) world.skids.push([k.prevWheels[w][0], k.prevWheels[w][1], wheels[w][0], wheels[w][1], wet ? 0 : 1, world.time]);
   }
   k.prevWheels = wheels;
-  // The boost is the one flame mesh; these draws only keep the random stream, so every race, as it was.
+  // Keeps the random stream.
   if ((k.boostT > 0 || k.surgeT > 0) && rng.next() < dt * 90) rng.range(rng.next(), 0);
   const dusty = k.surface === 'soft' || k.surface === 'wet' || k.surface === 'dune';
   if ((wet || dusty) && k.speed > 80 && rng.next() < dt * (wet ? 80 : 40)) {

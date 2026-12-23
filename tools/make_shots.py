@@ -14,12 +14,10 @@ from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CAP = 262144
-CANDIDATES = [{'name': 'cover-a.jpg', 'query': '?shot=cover'}, {'name': 'cover-b.jpg', 'query': '?shot=coverb'}]
 
 
 def main():
-    # The sheet from shots.json, then cover candidates kept beside it (not in shots.json).
-    scenes = json.load(open(os.path.join(ROOT, 'shots.json'))) + CANDIDATES
+    scenes = json.load(open(os.path.join(ROOT, 'shots.json')))
     tmp = tempfile.mkdtemp(prefix='lowtide-shots-')
     paths = ['/' + s['query'] for s in scenes]
     cmd = ['node', os.path.expanduser('~/.makefun/judge-check.mjs'), os.path.join(ROOT, 'game'), *paths,

@@ -5,17 +5,17 @@ import { heightAt } from './heightfield.js';
 
 export const CAMERA_MODES = {
   chase: { label: 'CHASE', dist: 330, pitch: 0.58, lead: 0.2, ahead: 40, wideDist: 520, widePitch: 0.7 },
-  close: { label: 'CLOSE', dist: 300, pitch: 0.56, lead: 0.04, ahead: 10 },
-  back: { label: 'LOOK BACK', dist: 400, pitch: 0.34, lead: 0, ahead: -70, turn: 0.4 }, // ahead of the kart, facing it
+  close: { label: 'CLOSE', dist: 420, pitch: 0.6, lead: 0, ahead: 0 },
+  back: { label: 'LOOK BACK', dist: 400, pitch: 0.34, lead: 0, ahead: -70, turn: 0.4 },
   tide: { label: 'TIDE VIEW', dist: 800, pitch: 0.74, lead: 0.32, ahead: 110 },
-  start: { label: 'START', dist: 520, pitch: 0.34 }, // countdown only; C never selects it
-  finish: { label: 'FINISH', dist: 420, pitch: 0.2, lead: 0, ahead: -90, turn: 0.5 }, // after the line, looking back
+  start: { label: 'START', dist: 520, pitch: 0.34 },
+  finish: { label: 'FINISH', dist: 420, pitch: 0.2, lead: 0, ahead: -90, turn: 0.5 },
 };
 const PLAY_MODES = ['chase', 'close', 'back', 'tide'];
 const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 export const groundUnder = (world, p) => Math.max(heightAt(world.field, p.x, p.y), world.tide.level) * 80;
 
-// The countdown camera, off to one side of the grid; at the go it swings into the chosen mode.
+// The countdown camera, beside the grid.
 export function startCamera3d(world, then) {
   const g = world.geo, k = world.player, tx = g.tx[0], ty = g.ty[0];
   const x = (k.x + g.x[0]) / 2, y = (k.y + g.y[0]) / 2;
@@ -39,7 +39,7 @@ export function createCamera3d(kart, mode = 'chase') {
   return cam;
 }
 
-const facing = (kart) => (kart.spinT > 0 ? kart.spinFrom : kart.heading); // a spin doesn't whirl the camera
+const facing = (kart) => (kart.spinT > 0 ? kart.spinFrom : kart.heading);
 function aimAt(kart, m) {
   const h = facing(kart);
   return [kart.x + kart.vx * m.lead + Math.cos(h) * m.ahead, kart.y + kart.vy * m.lead + Math.sin(h) * m.ahead];

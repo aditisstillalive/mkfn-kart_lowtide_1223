@@ -30,7 +30,7 @@ export function createScene3d(canvas) {
   const up = (m) => uploadMesh(gl, m);
   const P = {
     box: up(pieces.itemBox()), anchor: up(pieces.anchor()), gull: up(pieces.gull()), flame: up(pieces.flame()),
-    poleOpen: up(pieces.markerPole([0.16, 0.85, 0.4])), poleShut: up(pieces.markerPole([1, 0.24, 0.2])),
+    poleOpen: up(pieces.markerPole([0.16, 0.85, 0.4])), poleShut: up(pieces.markerPole([1, 0.24, 0.2])), chevron: up(pieces.chevron()),
     lampOff: up(pieces.lamp([0.2, 0.2, 0.22])), lampRed: up(pieces.lamp([1, 0.2, 0.15])), lampGreen: up(pieces.lamp([0.2, 1, 0.4])),
     shadow: up(pieces.unitDisc([0, 0, 0, 1])), disc: up(pieces.unitDisc([1, 1, 1, 1])),
     dashed: up(pieces.unitRing([1, 1, 1, 1], 0.88, 10)),
@@ -55,7 +55,7 @@ export function createScene3d(canvas) {
       return { xz: a(w.xz), ground: a(w.ground), bar: a(w.bar), idx: b(gl.ELEMENT_ARRAY_BUFFER, index), count: index.length };
     };
     const poles = geo.sandbars.map((bar) => {
-      const spots = [];
+      const spots = [], arrows = [];
       for (let s = 0; s < bar.path.length - 1; s++) {
         const [ax, ay] = bar.path[s], [bx, by] = bar.path[s + 1];
         const len = Math.hypot(bx - ax, by - ay), nx = -(by - ay) / len, ny = (bx - ax) / len;
@@ -63,8 +63,12 @@ export function createScene3d(canvas) {
           const x = ax + (bx - ax) * (d / len) + nx * side * bar.radius * 0.7, z = ay + (by - ay) * (d / len) + ny * side * bar.radius * 0.7;
           spots.push([x, heightAt(field, x, z) * HEIGHT_SCALE - 2, z]);
         }
+        for (let d = 105; d < len - 60; d += 90) {
+          const x = ax + (bx - ax) * (d / len), z = ay + (by - ay) * (d / len);
+          arrows.push([x, heightAt(field, x, z) * HEIGHT_SCALE + 0.7, z, Math.atan2(bx - ax, by - ay)]);
+        }
       }
-      return spots;
+      return Object.assign(spots, { arrows });
     });
     const c = {
       terrain, tiles, water: waterBuf(sheet, idx), skirt: waterBuf(skirt, skirt.idx), poles, lights: startLightSpots(geo),
@@ -108,7 +112,7 @@ export function createScene3d(canvas) {
       stats.tris += opts.ranges ? rangeTris : mesh.count / 3;
     };
     const drawPieces = (list) => { for (const p of list) if (boxVisible(vp, p.box)) draw(p.mesh); };
-    // Sky from the horizon up, drawn straight in clip space: haze fading up to a deeper blue.
+    // Sky: clip-space haze to blue.
     const fx = cam.x - eye[0], fz = cam.y - eye[2], fl = Math.hypot(fx, fz) || 1;
     const hz = projectPoint(vp, eye[0] + fx / fl * 11000, 0, eye[2] + fz / fl * 11000, W, H), hy = hz ? 1 - 2 * hz.y / H : -2;
     if (hy < 1) {
@@ -137,6 +141,7 @@ export function createScene3d(canvas) {
     world.geo.sandbars.forEach((bar, i) => {
       const mesh = sandbarOpen(bar, world.tide) ? P.poleOpen : P.poleShut;
       for (const [x, y, z] of course.poles[i]) draw(mesh, placeModel(x, y, z, 0.5));
+      if (mesh === P.poleOpen) for (const [x, y, z, yaw] of course.poles[i].arrows) draw(P.chevron, placeModel(x, y, z, yaw, 1.6));
     });
     const lit = world.phase === 'countdown' ? Math.min(5, Math.floor((3 - world.countdown) / 0.6) + 1) : 0;
     const green = world.phase !== 'countdown' && world.raceTime < 1.5;
@@ -207,7 +212,7 @@ export function createScene3d(canvas) {
 
   const resetAttributes = () => { for (let i = 0; i < 8; i++) gl.disableVertexAttribArray(i); };
 
-  // The sea is one static sheet over the same tiles as the sand: only the level uniform moves.
+  // One static sea sheet; only the level moves.
   function drawWater(world, course, vp, eye, pal, ranges, stats) {
     resetAttributes();
     gl.useProgram(water.program);

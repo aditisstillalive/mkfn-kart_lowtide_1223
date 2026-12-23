@@ -1,4 +1,4 @@
-// Screenshot scenes (?shot=cover|coverc|high|grid|finish): seeded races scored through the game camera.
+// Screenshot scenes (?shot=cover|high|grid|finish): seeded races scored through the game camera.
 
 import { SIM_HZ, VIEW_W, VIEW_H } from './config.js';
 import { createRace, stepRace } from './race.js';
@@ -117,12 +117,8 @@ function barMoment(mode, seeds, seconds, judge) {
 }
 
 export const SCENES = {
-  // CLOSE: the hero centred, rivals near, none in front.
-  cover: () => barMoment('close', [59], 4, (w, view, me, rivals, p, bar) =>
-    Math.min(3, rivals.filter((s) => Math.hypot(s.body.x - me.x, s.body.y - me.y) < 360).length) * 40 - Math.hypot(p.x - bar.path[1][0], p.y - bar.path[1][1]) / 3
-    - Math.abs(me.x - VIEW_W / 2) / 20 - (poleBlocks(w, view, { body: me }) ? 300 : 0) - rivals.filter((s) => s.body.depth < me.depth).length * 200),
   // LOOK BACK: the hero boosting onto the bar, rivals boosting behind.
-  coverc: () => barMoment('back', [143, 9], 7, (w, view, me, rivals, p, bar) => {
+  cover: () => barMoment('back', [143, 9], 7, (w, view, me, rivals, p, bar) => {
     if (!(p.boostT > 0) || p.drift.tier < 1) return -Infinity;
     const gap = (s) => s.k.total - p.total, box = w.pickups.some((b) => b.respawn <= 0 && !view.covered(view.at(b.x, b.y, 17), 60));
     return (rivals.some((s) => gap(s) < 0 && gap(s) > -160 && s.k.boostT > 0) ? 150 : 0) + Math.min(2, rivals.filter((s) => gap(s) < 0 && gap(s) > -600).length) * 50

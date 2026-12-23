@@ -79,6 +79,8 @@ function updateRace(dt) {
   if (wasPressed('KeyR')) { startRace(); return; }
   if (wasPressed('KeyC')) { app.toast = { text: `CAMERA: ${cycleCameraMode(app.cam)}`, t: 1.4 }; app.camMode = app.cam.mode; }
   stepRace(w, readDriverIntent(), dt);
+  const p = w.player, g = p.missedGate; // held at a gate it went round: point back to it
+  if (g != null) app.toast = { text: `MISSED GATE ${'→↘↓↙←↖↑↗'[Math.round(Math.atan2(w.geo.y[g] - p.y, w.geo.x[g] - p.x) / 0.785) & 7]}`, t: 0.3 };
   if (app.cam.mode === 'start' && w.phase !== 'countdown') app.cam.mode = app.cam.then;
   handleSoundEvents(w);
   followCamera3d(app.cam, w.player, dt, groundUnder(w, w.player), cameraPullBack(w, w.player));
@@ -117,9 +119,9 @@ function frame(now) {
   const elapsed = Math.min(0.1, (now - last) / 1000);
   last = now;
   acc += elapsed;
-  const dt = 1 / SIM_HZ;
-  if (app.screen === 'title') { while (acc >= dt) { updateTitle(dt); acc -= dt; if (app.screen !== 'title') break; } }
-  else if (app.screen === 'race') { while (acc >= dt) { updateRace(dt); acc -= dt; if (app.screen !== 'race') break; } }
+  const dt = 1 / SIM_HZ, screen = app.screen, stepped = acc >= dt || (screen !== 'title' && screen !== 'race');
+  if (screen === 'title') { while (acc >= dt) { updateTitle(dt); acc -= dt; if (app.screen !== 'title') break; } }
+  else if (screen === 'race') { while (acc >= dt) { updateRace(dt); acc -= dt; if (app.screen !== 'race') break; } }
   else { updateMenus(); acc = 0; }
   if (app.screen === 'results') {
     stepRace(app.world, readDriverIntent(), Math.min(elapsed, 1 / 30));
@@ -127,7 +129,7 @@ function frame(now) {
   }
   acc = Math.min(acc, dt * 4);
   draw();
-  endInputFrame();
+  endInputFrame(stepped);
   requestAnimationFrame(frame);
 }
 

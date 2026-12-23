@@ -1,5 +1,5 @@
-// Rule checks for LOWTIDE's simulation, run with `npm test` (node --test): laps and checkpoint gates,
-// the tide's effect on sandbars, and the item rules. No browser needed; the race runs headless.
+// Rule checks for LOWTIDE, run with `npm test` (node --test): laps and checkpoint gates, the tide's
+// effect on sandbars, the item rules, and one key press acting once. No browser needed; the race runs headless.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,6 +9,8 @@ import { surfaceKindAt } from '../game/src/surface.js';
 import { rollItem, itemOddsForPlace, useItem } from '../game/src/items.js';
 import { giveBoost } from '../game/src/kart.js';
 import { makeRng } from '../game/src/rng.js';
+import { installInput, wasPressed, readDriverIntent, endInputFrame } from '../game/src/input.js';
+import { createCamera3d, cycleCameraMode } from '../game/src/camera3d.js';
 
 const IDLE = { throttle: 0, brake: 0, steer: 0, drift: false, fire: false };
 const run = (world, seconds) => { for (let i = 0; i < seconds * 120; i++) stepRace(world, IDLE, 1 / 120); };
@@ -100,4 +102,74 @@ test('a gull from the leader hunts the kart in second; a surge ends a drift clea
   assert.equal(k.drift.active, false);
   assert.equal(k.drift.charge, 0);
   assert.equal(k.drift.tier, 0);
+});
+
+// Moves a kart straight through gate g at a sideways offset from the centreline, a step at a time;
+// false if the world's edge pushed it somewhere else on the way.
+function driveThroughGate(world, k, g, offset) {
+  const { geo } = world, nx = -geo.ty[g], ny = geo.tx[g];
+  k.sampleIdx = g - 10; k.total = (g - 10) * geo.step;
+  let stayed = true;
+  for (let a = -40; a <= 40; a += 4) {
+    const x = geo.x[g] + geo.tx[g] * a + nx * offset, y = geo.y[g] + geo.ty[g] * a + ny * offset;
+    Object.assign(k, { x, y, vx: 0, vy: 0, speed: 0 });
+    stepRace(world, IDLE, 1 / 120);
+    stayed &&= Math.hypot(k.x - x, k.y - y) < 5;
+  }
+  return stayed;
+}
+
+test('a gate counts when crossed wide of the road on either side, but not from far off course', () => {
+  let cuts = 0;
+  for (const trackIndex of [0, 1, 2]) for (const [offset, counts] of [[1, true], [-1, true], [3, false], [-3, false]]) {
+    const world = createRace({ trackIndex, seed: 1 });
+    run(world, 3.2);
+    const g = world.geo.checkpoints[0], k = world.player;
+    if (!driveThroughGate(world, k, g, offset * (world.geo.halfWidth + 150))) { assert.ok(!counts); continue; }
+    if (!counts) cuts++;
+    assert.equal(k.gate === 1, counts, `course ${trackIndex}, offset ${offset}`);
+  }
+  assert.ok(cuts >= 3, 'cuts were tried inside the map');
+});
+
+test('a kart knocked wide at every gate still finishes the race', () => {
+  for (const trackIndex of [0, 1, 2]) {
+    const world = createRace({ trackIndex, seed: 4, allAi: true });
+    const { geo } = world, k = world.player, knocked = new Set();
+    for (let i = 0; i < 120 * 300 && !k.finished; i++) {
+      const g = geo.checkpoints[k.gate ?? 0], key = `${k.lap}:${k.gate ?? 0}`;
+      const along = (k.x - geo.x[g]) * geo.tx[g] + (k.y - geo.y[g]) * geo.ty[g];
+      if (g !== undefined && along > -90 && along < -60 && !knocked.has(key)) {
+        knocked.add(key); // shoved sideways past the old 138-unit reach of the gate
+        const side = knocked.size % 2 ? 1 : -1, off = side * (geo.halfWidth + 110);
+        k.x += -geo.ty[g] * off; k.y += geo.tx[g] * off;
+      }
+      stepRace(world, IDLE, 1 / 120);
+    }
+    assert.ok(k.finished, `knocked kart finished course ${trackIndex}`);
+    assert.ok(knocked.size >= 3, 'it was knocked at the gates');
+  }
+});
+
+test('one key press acts exactly once, whatever the number of sim steps in its frame', () => {
+  const on = {};
+  globalThis.window = { addEventListener: (type, fn) => { on[type] = fn; } };
+  installInput({ addEventListener() {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 1, height: 1 }), width: 1, height: 1 });
+  const press = (code) => { on.keydown({ code, key: code, preventDefault() {} }); on.keyup({ code }); };
+  for (const steps of [0, 1, 2, 4]) {
+    const cam = createCamera3d(null, 'chase');
+    let kart = 0, fired = 0;
+    const step = () => {
+      if (wasPressed('KeyC')) cycleCameraMode(cam);
+      if (wasPressed('ArrowDown')) kart++;
+      if (readDriverIntent().fire) fired++;
+    };
+    const frame = (n) => { for (let i = 0; i < n; i++) step(); endInputFrame(n > 0); };
+    press('KeyC'); press('ArrowDown'); press('KeyX');
+    frame(steps);
+    for (let f = 0; f < 3; f++) frame(1);
+    assert.equal(cam.mode, 'tide', `camera with ${steps} steps`);
+    assert.equal(kart, 1, `kart selection with ${steps} steps`);
+    assert.equal(fired, 1, `item fire with ${steps} steps`);
+  }
 });

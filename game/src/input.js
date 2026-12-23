@@ -1,5 +1,4 @@
-// Keyboard and mouse input: held keys become a driver intent (throttle, brake, steer, drift, fire),
-// clicks are queued in canvas coordinates for the menus.
+// Keyboard and mouse input: held keys make a driver intent, clicks queue; reading a press uses it.
 
 const held = new Set();
 const pressed = new Set();
@@ -29,18 +28,19 @@ export function readDriverIntent() {
     brake: any('ArrowDown', 'KeyS') ? 1 : 0,
     steer: (right ? 1 : 0) - (left ? 1 : 0),
     drift: any('Space', 'ShiftLeft', 'ShiftRight'),
-    fire: pressed.has('KeyX') || pressed.has('KeyE') || pressed.has('ControlLeft'),
+    fire: !!(wasPressed('KeyX') | wasPressed('KeyE') | wasPressed('ControlLeft')),
   };
 }
 
 export function wasPressed(code) {
-  return pressed.has(code);
+  return pressed.delete(code);
 }
 
 export function takeClicks() {
   return clicks.splice(0, clicks.length);
 }
 
-export function endInputFrame() {
-  pressed.clear();
+// Unread presses drop only after a frame that ran a step.
+export function endInputFrame(stepped) {
+  if (stepped) pressed.clear();
 }

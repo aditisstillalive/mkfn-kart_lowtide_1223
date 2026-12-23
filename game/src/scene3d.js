@@ -79,7 +79,7 @@ export function createScene3d(canvas) {
     return karts.get(spec.id);
   }
 
-  // Height a kart or item stands at: the sand, or just under the surface where the tide covers it.
+  // Height a kart or item stands at: the sand, or just under the water.
   const standY = (world, x, y) => Math.max(heightAt(world.field, x, y), world.tide.level - 0.06) * HEIGHT_SCALE;
 
   function render(world, cam) {
@@ -157,7 +157,7 @@ export function createScene3d(canvas) {
       draw(kartMesh(k.spec), placeModel(k.x, y, k.y, yaw, KS, KS, KS, roll), { tint: flash });
     }
 
-    // Translucent passes: shadows, the sea, trails, telegraphs, shields and flames, then particles.
+    // Translucent passes, then particles.
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);

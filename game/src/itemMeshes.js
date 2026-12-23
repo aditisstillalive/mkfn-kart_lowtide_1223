@@ -6,7 +6,7 @@ import { newMesh, addBox, addCone, pushQuad, pushTri } from './glKit.js';
 const UP = [0, 1, 0];
 
 export function itemBox() {
-  // A 13-unit glass cube with white rims and a white plus on every face, so a row reads as boxes.
+  // A 13-unit glass cube, white rims and a plus on every face.
   const m = newMesh(), glass = [0.2, 0.8, 0.82, 0.92], rim = [0.9, 1, 0.98, 1], E = 6.7;
   addBox(m, 0, 0, 0, 13, 13, 13, glass);
   for (const a of [-E, E]) for (const b of [-E, E]) {

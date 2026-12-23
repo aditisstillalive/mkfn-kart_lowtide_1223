@@ -87,7 +87,7 @@ export function stepKart(kart, intent, world, dt) {
   kart.boostT = Math.max(0, kart.boostT - dt);
   kart.surgeT = Math.max(0, kart.surgeT - dt);
 
-  // Tyres bite: velocity follows the new heading, fully on grip, only partly mid-drift or mid-spin
+  // Tyres bite: velocity follows the heading, less mid-drift or mid-spin
   // (the rest carries on in the old direction, which is the slide you see).
   const c2 = Math.cos(kart.heading), s2 = Math.sin(kart.heading);
   const oldVx = vf * cos - vl * sin, oldVy = vf * sin + vl * cos;

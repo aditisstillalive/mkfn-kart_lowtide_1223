@@ -25,8 +25,7 @@ function courseFor(trackIndex) {
   return geoCache.get(trackIndex);
 }
 
-// Three gates per lap, passed in order, at its quarters; one on a stretch a sandbar skips moves past
-// the bar's exit, so shortcuts stay legal and water cuts don't.
+// Three gates per lap, in order; one a sandbar would skip moves past the bar's exit.
 export function placeCheckpoints(geo) {
   return [0.25, 0.5, 0.75].map((f) => {
     let idx = Math.floor(geo.n * f);
@@ -88,16 +87,19 @@ function updateProgress(world, kart) {
   if (delta < -geo.n / 2) delta += geo.n;
   kart.total += delta * geo.step;
   kart.sampleIdx = near.idx;
-  // Gates: drive through the next one (within reach of its centre) to pass it; until then progress
-  // stops at it, so cutting across the water past a gate gains nothing.
+  // Gates: cross the next one going forward in a wide corridor; until then progress stops at it.
   const gates = geo.checkpoints || [];
   const next = kart.gate ?? 0;
+  kart.missedGate = null;
   if (next < gates.length) {
-    const g = gates[next];
-    if (Math.hypot(kart.x - geo.x[g], kart.y - geo.y[g]) < geo.halfWidth + 60) kart.gate = next + 1;
+    const g = gates[next], dx = kart.x - geo.x[g], dy = kart.y - geo.y[g];
+    const along = dx * geo.tx[g] + dy * geo.ty[g], side = Math.abs(dy * geo.tx[g] - dx * geo.ty[g]);
+    const crossed = kart.gateAlong < 0 && along >= 0 && along < 60 && side < geo.halfWidth + 240;
+    kart.gateAlong = side < geo.halfWidth + 240 ? along : undefined;
+    if (crossed || Math.hypot(dx, dy) < geo.halfWidth + 60) { kart.gate = next + 1; kart.gateAlong = undefined; }
     else {
       const cap = (kart.bestLapReached ?? 0) * geo.length + g * geo.step + 24;
-      if (kart.total > cap) { kart.total = cap; kart.sampleIdx = g; }
+      if (kart.total > cap) { kart.total = cap; kart.sampleIdx = g; kart.missedGate = g; }
     }
   }
   // Count each sandbar crossed, once per bar per lap.

@@ -40,7 +40,7 @@ export function createCamera3d(kart, mode = 'chase') {
   return cam;
 }
 
-// The point the camera aims at: a little ahead of the kart's nose, plus a lead along its velocity.
+// The aim point: ahead of the kart's nose, led along its velocity.
 function aimAt(kart, m) {
   const h = kart.spinT > 0 ? kart.spinFrom : kart.heading; // a spinning kart doesn't whirl the camera
   return [kart.x + kart.vx * m.lead + Math.cos(h) * m.ahead, kart.y + kart.vy * m.lead + Math.sin(h) * m.ahead];

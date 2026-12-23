@@ -24,7 +24,7 @@ export function drawSceneLabels(ctx, world, frame) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const spots = kartScreenSpots(world, frame, W, H).sort((a, b) => b.body.y - a.body.y);
-  // A kart's screen box grows with its projected height (it is 32 units from body to tag anchor).
+  // A kart's screen box grows with its projected height.
   const bodies = spots.map(({ k, body, top }) => {
     const r = Math.max(20, (body.y - top.y) * 1.25);
     return { k, x0: body.x - r, x1: body.x + r, y0: top.y, y1: body.y + r * 0.6 };

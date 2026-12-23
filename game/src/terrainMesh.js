@@ -11,7 +11,7 @@ export function gridSize(field) {
   return { gw: Math.floor((field.w - 1) / GRID_STEP) + 1, gh: Math.floor((field.h - 1) / GRID_STEP) + 1 };
 }
 
-// Grid triangles laid out tile by tile, each tile with its index range and box, to draw only those in view.
+// Grid triangles tile by tile, each with its index range and box.
 const TILE = 24;
 export function gridIndices(gw, gh, spacing) {
   const idx = new Uint32Array((gw - 1) * (gh - 1) * 6), tiles = [];

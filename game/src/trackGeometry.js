@@ -68,7 +68,7 @@ export function buildTrackGeometry(def) {
   return geo;
 }
 
-// An elastic-band racing line: points pulled toward their neighbours, kept on the road, cut apexes.
+// An elastic-band racing line that cuts apexes.
 function buildRacingLine(geo) {
   const { n, x, y, tx, ty, halfWidth } = geo;
   const off = new Float32Array(n);

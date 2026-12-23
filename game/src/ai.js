@@ -62,7 +62,7 @@ export function aiIntent(kart, world, dt) {
 
   if (!ai.shortcut) ai.shortcut = pickShortcut(kart, world);
 
-  // Give up a shortcut if the tide drowns the bar before we are on it, or a hit knocks us past its exit.
+  // Drop a shortcut the tide drowns before we reach it, or one a hit knocks us past.
   if (ai.shortcut) {
     const bar = ai.shortcut.bar;
     const pastExit = (kart.sampleIdx - bar.exitIdx + geo.n) % geo.n;
@@ -75,7 +75,7 @@ export function aiIntent(kart, world, dt) {
     const [mx, my] = ai.shortcut.bar.path[0], [nx, ny] = ai.shortcut.bar.path[1];
     tx = mx; ty = my;
     const d = Math.hypot(mx - kart.x, my - kart.y);
-    // Brake for a sharp turn-in, so we land on the crest instead of sliding past it into the water.
+    // Brake for a sharp turn-in, to land on the crest.
     if (d < 260 && kart.speed > 290 && Math.abs(wrapAngle(Math.atan2(ny - my, nx - mx) - kart.heading)) > 0.7) intent.brake = 1, intent.throttle = 0;
     if (d < 170 || (mx - kart.x) * (nx - mx) + (my - kart.y) * (ny - my) < 0) ai.shortcut.step = 1;
   }
@@ -100,9 +100,9 @@ export function aiIntent(kart, world, dt) {
   const diff = wrapAngle(want - kart.heading);
   intent.steer = Math.max(-1, Math.min(1, diff * 2.6));
 
-  // Drift through real bends, never onto a point too close; cash a full charge rather than circle.
+  // Drift real bends; cash a full charge rather than circle.
   const targetDist = Math.hypot(tx - kart.x, ty - kart.y);
-  // On a bar, carry the drift from the turn-in along the crest (counter-steering) until it pays a tier.
+  // On a bar, carry the turn-in drift along the crest until it pays a tier.
   const onCrest = ai.shortcut && ai.shortcut.step > 0 && alongPath(ai.shortcut.bar.path, kart.x, kart.y).off < ai.shortcut.bar.radius;
   const carry = onCrest && kart.drift.tier < 2 && Math.abs(diff) < 0.7;
   if (kart.drift.active) intent.drift = carry || (Math.abs(diff) > 0.1 && Math.sign(diff) === kart.drift.dir && kart.drift.tier < 3);

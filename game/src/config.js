@@ -1,61 +1,62 @@
-// Every tuning number and colour in one place. The playfield is a fixed 1280x720 logical area;
-// the renderer scales it to the window, so no rule below depends on the screen size.
+// Tuning constants for the whole game: kart handling, drift tiers, surfaces, race rules and the roster.
+// Every number a designer would want to tweak lives here, so the systems read as plain logic.
 
-export const FIELD = { width: 1280, height: 720, groundY: 664 };
+export const VIEW_W = 1280;
+export const VIEW_H = 800;
+export const SIM_HZ = 120;
+export const CELL = 4; // world units per heightfield cell
 
-/** The simulation's fixed step, in seconds: 60 updates a second whatever the display's rate. */
-export const STEP = 1 / 60;
-
-export const PLAYER = {
-  width: 72,
-  height: 24,
-  speed: 560,
-  invulnerable: 1.5,
+export const KART = {
+  length: 30,
+  width: 19,
+  radius: 13,
+  maxSpeed: 430,
+  accel: 520,
+  brake: 900,
+  reverseMax: 140,
+  turnRate: 2.7, // rad/s at full steer and speed
+  lateralGrip: 9.0,
+  rollingDrag: 0.25,
+  boostMul: 1.42,
+  boostAccel: 900,
 };
 
-export const LIVES = 3;
-
-export const BLOCK = {
-  minWidth: 40,
-  maxWidth: 110,
-  height: 36,
-  speed: 240,
-  speedPerLevel: 30,
-  speedJitter: 90,
-  interval: 0.55,
-  intervalScale: 0.88,
-  minInterval: 0.14,
-  dodgePoints: 1,
+// Drift: hold the drift key through a corner; charge climbs faster the harder you steer into it.
+export const DRIFT = {
+  minSpeed: 170,
+  minSteer: 0.25,
+  baseTurn: 1.25,
+  steerTurn: 1.15,
+  grip: 0.24,
+  tiers: [
+    { name: 'RIPPLE', at: 0.75, boost: 0.5, color: '#4fc3ff' },
+    { name: 'SWELL', at: 1.55, boost: 0.95, color: '#ffa31a' },
+    { name: 'BREAKER', at: 2.5, boost: 1.45, color: '#ff3fb4' },
+  ],
 };
 
-export const COIN = {
-  size: 24,
-  speed: 190,
-  speedPerLevel: 14,
-  interval: 1.4,
-  intervalJitter: 0.8,
-  points: 10,
+export const SPIN = { duration: 0.85, speedKeep: 0.3, immuneAfter: 1.1 };
+
+// Surfaces: speed caps the top speed, accel scales throttle, grip scales lateral friction.
+export const SURFACES = {
+  road: { label: 'PACKED ROAD', speed: 1.0, accel: 1.0, grip: 1.0, drag: 0.0 },
+  kerb: { label: 'KERB', speed: 0.95, accel: 0.95, grip: 1.0, drag: 0.05 },
+  hard: { label: 'HARD SAND', speed: 0.97, accel: 0.95, grip: 0.92, drag: 0.02 },
+  wet: { label: 'WET SAND', speed: 0.66, accel: 0.6, grip: 0.8, drag: 0.6 },
+  soft: { label: 'SOFT SAND', speed: 0.58, accel: 0.55, grip: 0.85, drag: 0.8 },
+  shallow: { label: 'SHALLOWS', speed: 0.8, accel: 0.75, grip: 0.42, drag: 0.25, spray: true, driftCharge: 1.35 },
+  deep: { label: 'DEEP WATER', speed: 0.36, accel: 0.4, grip: 0.55, drag: 1.4, spray: true },
+  dune: { label: 'DUNE', speed: 0.42, accel: 0.45, grip: 0.9, drag: 1.2 },
 };
 
-/** Seconds of play per level, and the last level: speeds and spawn rates stop growing there. */
-export const LEVEL = { seconds: 12, max: 12 };
+export const RACE = { laps: 3, countdown: 3.0, tideTurnSeconds: 5.0, finishCoolDown: 6 };
 
-/** How many falling things can exist at once; the pool is allocated once, at boot. */
-export const POOL_SIZE = 64;
-
-export const PALETTE = {
-  backdrop: '#11141b',
-  sky: '#1b1f2a',
-  ground: '#2a3040',
-  player: '#4fc3f7',
-  block: '#e5534b',
-  coin: '#f2c94c',
-  panel: '#252b38',
-  text: '#eef1f5',
-  muted: '#8b93a3',
-};
-
-export const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
-
-/** Where the best score is kept between visits (this browser only). */
-export const BEST_KEY = 'block-dodger.best';
+// Six karts, six colours chosen to stand apart from sand and sea.
+export const ROSTER = [
+  { id: 'marlow', name: 'MARLOW', color: '#ff3b30', trim: '#ffd9d6', skill: 1.0 },
+  { id: 'sunny', name: 'SUNNY', color: '#ffd60a', trim: '#5b4a00', skill: 0.985 },
+  { id: 'pip', name: 'PIP', color: '#7ee02a', trim: '#1d4a00', skill: 0.975 },
+  { id: 'coral', name: 'CORAL', color: '#ff4fa8', trim: '#ffe0f0', skill: 0.97 },
+  { id: 'juno', name: 'JUNO', color: '#9b6bff', trim: '#efe6ff', skill: 0.965 },
+  { id: 'tamsin', name: 'TAMSIN', color: '#ff8a1f', trim: '#4a2300', skill: 0.955 },
+];

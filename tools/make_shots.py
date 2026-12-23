@@ -1,0 +1,41 @@
+"""Regenerate screenshots/: render each scene in shots.json with the judge-check tool (real
+renders of game/ in Chromium, failing on any console error or network request), then re-encode
+each PNG as a JPEG under the 256 KiB cap. No pixel is edited.
+
+usage: python3 tools/make_shots.py
+"""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+
+from PIL import Image
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CAP = 262144
+
+
+def main():
+    scenes = json.load(open(os.path.join(ROOT, 'shots.json')))
+    tmp = tempfile.mkdtemp(prefix='lowtide-shots-')
+    paths = ['/' + s['query'] for s in scenes]
+    cmd = ['node', os.path.expanduser('~/.makefun/judge-check.mjs'), os.path.join(ROOT, 'game'), *paths,
+           '--shots', tmp, '--wait', '3000']
+    if subprocess.call(cmd) != 0:
+        sys.exit('judge-check failed: screenshots not updated')
+    out_dir = os.path.join(ROOT, 'screenshots')
+    for old in os.listdir(out_dir):
+        os.remove(os.path.join(out_dir, old))
+    for i, scene in enumerate(scenes):
+        img = Image.open(os.path.join(tmp, f'{i + 1:02d}.png')).convert('RGB')
+        dest = os.path.join(out_dir, scene['name'])
+        for quality in (92, 88, 84, 80, 75, 70):
+            img.save(dest, 'JPEG', quality=quality, optimize=True)
+            if os.path.getsize(dest) <= CAP:
+                break
+        print(f"{scene['name']}: {img.size[0]}x{img.size[1]} {os.path.getsize(dest)} bytes")
+
+
+if __name__ == '__main__':
+    main()

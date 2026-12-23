@@ -1,79 +1,98 @@
-// The screenshot scenes behind ?shot=start|play|end. Each one plays the real rules forward from a
-// fresh world for a fixed number of steps, steered by a simple autopilot (look ahead each way the
-// paddle could move, keep clear of blocks, chase the lowest coin when that is safe), so the frame
-// is what a short game really looks like and the same seed always gives the same frame.
-import { FIELD, PLAYER, STEP } from './config.js';
-import { EVENT_OVER, KIND_BLOCK } from './world.js';
-import { SCREEN_OVER, SCREEN_PLAY, SCREEN_TITLE } from './render.js';
+// Screenshot scenes (?shot=cover|high|grid|finish): each one runs a real race of this game with
+// every kart on autopilot at a fixed time step from a seed, until the moment the scene wants,
+// then frames it. Nothing is painted that the game itself would not draw in that moment.
 
-const START_SECONDS = 5;
-const PLAY_SECONDS = 26;
-const END_LIMIT_SECONDS = 600;
-/**
- * How far ahead, in seconds, the autopilot checks each way it could move: the play scene's pilot
- * looks well ahead and keeps all its lives; the end scene's looks only a moment ahead, so it is
- * caught out once the blocks speed up, as a hurried player is.
- */
-const HORIZON_PLAY = 0.7;
-const HORIZON_END = 0.25;
-const SAMPLE = 1 / 30;
-const DIRECTIONS = [0, -1, 1];
-/** Extra room, each side, it keeps between the paddle and a block. */
-const MARGIN = 10;
+import { SIM_HZ } from './config.js';
+import { createRace, stepRace } from './race.js';
+import { createCamera, clampCamera } from './camera.js';
+import { useItem } from './items.js';
 
-/** Seconds until moving in `direction` (-1, 0, 1) runs the paddle into a block; Infinity when it never does. */
-function timeToHit(state, direction, horizon) {
-  const player = state.player;
-  for (let t = SAMPLE; t <= horizon; t += SAMPLE) {
-    const x = Math.min(FIELD.width - player.width, Math.max(0, player.x + direction * PLAYER.speed * t));
-    for (let index = 0; index < state.items.length; index += 1) {
-      const item = state.items[index];
-      if (!item.active || item.kind !== KIND_BLOCK) continue;
-      const y = item.y + item.speed * t;
-      if (y + item.height > player.y && y < player.y + player.height && item.x < x + player.width + MARGIN && item.x + item.width > x - MARGIN) return t;
+const IDLE = { throttle: 0, brake: 0, steer: 0, drift: false, fire: false };
+
+function runUntil(world, done, maxSeconds = 400) {
+  const dt = 1 / SIM_HZ;
+  for (let i = 0; i < maxSeconds * SIM_HZ; i++) {
+    stepRace(world, IDLE, dt);
+    if (done(world)) return true;
+  }
+  return false;
+}
+
+function evenField(world, skill = 1) {
+  for (const k of world.karts) if (k.ai) k.ai.skill = skill;
+}
+
+function lapIndex(world, k) {
+  return Math.floor(k.total / world.geo.length);
+}
+
+function onBar(world, k, barIndex) {
+  const bar = world.geo.sandbars[barIndex];
+  return bar.path.some(([x, y]) => Math.hypot(k.x - x, k.y - y) < 70) && world.field.bar[Math.round(k.y / 4) * world.field.w + Math.round(k.x / 4)] === barIndex + 1;
+}
+
+export const SCENES = {
+  // Low-tide lap 2 on Gullwing Flats: the pack drifts across the open bar the tide just uncovered.
+  cover() {
+    // Race several seeds and keep the one whose pack is tightest around the bar at the moment.
+    let best = null;
+    for (let seed = 1; seed <= 16; seed++) {
+      const world = createRace({ trackIndex: 0, playerKart: 0, seed, allAi: true });
+      evenField(world, 1);
+      for (const k of world.karts) k.ai.forceShortcut = true;
+      const bar = world.geo.sandbars[0];
+      const ok = runUntil(world, (w) => lapIndex(w, w.player) === 1 && w.tide.t >= 0.55 && onBar(w, w.player, 0), 120);
+      if (!ok) continue;
+      runUntil(world, () => false, 0.2);
+      const near = world.karts.filter((k) => Math.abs(k.x - bar.path[1][0]) < 420 && Math.abs(k.y - bar.path[1][1] - 40) < 260).length;
+      const score = near * 10 + (world.banners.length ? 5 : 0) + world.karts.filter((k) => k.drift.active).length;
+      if (!best || score > best.score) best = { world, score };
     }
-  }
-  return Infinity;
-}
-
-/** Of the safe ways to move, the one toward the lowest coin (or the centre); else the one that is hit last. */
-function autopilot(state, horizon) {
-  const player = state.player;
-  let coin = null;
-  for (let index = 0; index < state.items.length; index += 1) {
-    const item = state.items[index];
-    if (item.active && item.kind !== KIND_BLOCK && (coin === null || item.y > coin.y)) coin = item;
-  }
-  const target = coin === null ? FIELD.width / 2 : coin.x + coin.width / 2;
-  const centre = player.x + player.width / 2;
-  const wanted = target > centre + 8 ? 1 : target < centre - 8 ? -1 : 0;
-  let best = wanted;
-  let bestTime = timeToHit(state, wanted, horizon);
-  for (let index = 0; index < DIRECTIONS.length && bestTime !== Infinity; index += 1) {
-    const time = timeToHit(state, DIRECTIONS[index], horizon);
-    if (time > bestTime) {
-      bestTime = time;
-      best = DIRECTIONS[index];
-    }
-  }
-  return best;
-}
-
-/**
- * Set `world` to the named scene (start, play or end; any other name is start) and return the
- * screen to draw over it and the best score to show.
- */
-export function stageShot(name, world) {
-  world.reset();
-  if (name !== 'play' && name !== 'end') {
-    for (let index = 0; index < START_SECONDS / STEP; index += 1) world.step(STEP, 0, true);
-    return { screen: SCREEN_TITLE, best: 0 };
-  }
-  const limit = name === 'end' ? END_LIMIT_SECONDS : PLAY_SECONDS;
-  const horizon = name === 'end' ? HORIZON_END : HORIZON_PLAY;
-  for (let index = 0; index < limit / STEP; index += 1) {
-    if (world.step(STEP, autopilot(world.state, horizon), false) & EVENT_OVER) break;
-  }
-  const over = world.state.lives === 0;
-  return { screen: over ? SCREEN_OVER : SCREEN_PLAY, best: world.state.score };
-}
+    const world = best.world;
+    const bar = world.geo.sandbars[0];
+    const cam = createCamera(bar.path[1][0] + 10, bar.path[1][1] + 40);
+    cam.zoom = 1.42;
+    clampCamera(cam);
+    return { world, cam };
+  },
+  // High-tide lap 1, same corner: the bar is drowned, the pack takes the long way round the U.
+  high() {
+    const world = createRace({ trackIndex: 0, playerKart: 0, seed: 9, allAi: true });
+    evenField(world, 1);
+    const bar = world.geo.sandbars[0];
+    runUntil(world, (w) => lapIndex(w, w.player) === 0 && w.player.sampleIdx > bar.entryIdx + 40);
+    world.player.item = 'anchor'; world.player.itemCount = 1; world.player.rouletteT = 0;
+    useItem(world.player, world);
+    const chaser = world.karts.find((k) => k.place === world.player.place + 1) || world.karts.find((k) => !k.isPlayer);
+    chaser.item = 'gull'; chaser.itemCount = 1; chaser.rouletteT = 0;
+    useItem(chaser, world);
+    runUntil(world, () => false, 0.5);
+    const cam = createCamera(world.player.x, world.player.y - 60);
+    cam.zoom = 1.4;
+    clampCamera(cam);
+    return { world, cam };
+  },
+  // The start grid on Saltmarsh Sprint mid-countdown, pickups lined up ahead.
+  grid() {
+    const world = createRace({ trackIndex: 1, playerKart: 2, seed: 3 });
+    runUntil(world, (w) => w.countdown < 1.6);
+    const g = world.geo;
+    const cam = createCamera(g.x[12], g.y[12] - 40);
+    cam.zoom = 1.55;
+    clampCamera(cam);
+    return { world, cam };
+  },
+  // Lighthouse Spit at sunset: the player crosses the line first; the table fills as the rest come in.
+  finish() {
+    const world = createRace({ trackIndex: 2, playerKart: 0, seed: 12, allAi: true });
+    evenField(world, 0.985);
+    world.player.ai.skill = 1.04;
+    runUntil(world, (w) => w.karts.filter((k) => k.finished).length >= 5);
+    const g = world.geo;
+    const cam = createCamera(g.x[0] + 230, g.y[0] - 120);
+    cam.zoom = 1.5;
+    clampCamera(cam);
+    world.phase = 'results';
+    return { world, cam };
+  },
+};

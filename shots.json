@@ -1,5 +1,6 @@
 [
-  { "name": "1-start.jpg", "query": "?shot=start&seed=1" },
-  { "name": "2-play.jpg", "query": "?shot=play&seed=1" },
-  { "name": "3-end.jpg", "query": "?shot=end&seed=1" }
+  { "name": "1-cover-lowtide-bar-open.jpg", "query": "?shot=cover" },
+  { "name": "2-hightide-bar-drowned.jpg", "query": "?shot=high" },
+  { "name": "3-start-grid.jpg", "query": "?shot=grid" },
+  { "name": "4-finish-first.jpg", "query": "?shot=finish" }
 ]

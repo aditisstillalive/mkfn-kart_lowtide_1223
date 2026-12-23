@@ -97,6 +97,11 @@ export function drawKartTag(ctx, k, zoom) {
     ctx.fillStyle = '#ffffff';
     ctx.beginPath(); ctx.moveTo(-6, -5); ctx.lineTo(6, -5); ctx.lineTo(0, 3); ctx.fill();
   }
+  if (k.spinT > 0) {
+    ctx.fillStyle = '#ffd60a';
+    ctx.font = '900 16px system-ui, sans-serif';
+    ctx.fillText('SPUN!', 0, -36);
+  }
   if (k.drift.active && k.drift.tier > 0) {
     ctx.fillStyle = tierColor(k.drift.tier);
     ctx.font = '900 12px system-ui, sans-serif';

@@ -17,6 +17,12 @@ export function followKart(cam, k, dt) {
   const wantZoom = 1.5 - Math.min(0.2, k.speed / 3000);
   cam.zoom += (wantZoom - cam.zoom) * e * 0.5;
   clampCamera(cam);
+  cam.shake = Math.max(0, (cam.shake || 0) - dt);
+}
+
+// A short jolt when the followed kart is hit.
+export function shakeCamera(cam, seconds) {
+  cam.shake = Math.max(cam.shake || 0, seconds);
 }
 
 export function clampCamera(cam) {
@@ -26,5 +32,7 @@ export function clampCamera(cam) {
 }
 
 export function applyCamera(ctx, cam) {
-  ctx.setTransform(cam.zoom, 0, 0, cam.zoom, VIEW_W / 2 - cam.x * cam.zoom, VIEW_H / 2 - cam.y * cam.zoom);
+  const j = cam.shake > 0 ? cam.shake * 30 : 0;
+  const jx = j * Math.sin(cam.shake * 97), jy = j * Math.cos(cam.shake * 73);
+  ctx.setTransform(cam.zoom, 0, 0, cam.zoom, VIEW_W / 2 - cam.x * cam.zoom + jx, VIEW_H / 2 - cam.y * cam.zoom + jy);
 }

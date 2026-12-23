@@ -6,7 +6,7 @@ import { VIEW_W, VIEW_H, SIM_HZ } from './config.js';
 import { TRACKS } from './tracks.js';
 import { installInput, readDriverIntent, wasPressed, takeClicks, endInputFrame } from './input.js';
 import { createRace, stepRace } from './race.js';
-import { createCamera, followKart } from './camera.js';
+import { createCamera, followKart, shakeCamera } from './camera.js';
 import { createTerrainLayers } from './renderTerrain.js';
 import { renderRace } from './renderScene.js';
 import { drawTitle, drawPause, drawResults, hitButton } from './menu.js';
@@ -49,7 +49,7 @@ function handleSoundEvents(world) {
   for (const e of world.events) {
     if (e.kind === 'go') blip('go');
     else if (e.kind === 'pickup' && e.kart.isPlayer) blip('pickup');
-    else if (e.kind === 'hit' && e.kart.isPlayer) blip('hit');
+    else if (e.kind === 'hit' && e.kart.isPlayer) { blip('hit'); shakeCamera(app.cam, 0.35); }
     else if (e.kind === 'lap') blip('lap');
     else if (e.kind === 'item' && e.kart.isPlayer && (e.id === 'clam' || e.id === 'surge')) blip('boost');
   }

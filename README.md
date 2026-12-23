@@ -18,7 +18,11 @@ node serve.ts        # then open http://localhost:8080
 ```
 
 Arrows / WASD steer and throttle, Space or Shift to drift (hold through a corner to charge sparks),
-X or E to fire the held item, R restarts, Esc pauses.
+X or E to fire the held item, C switches camera (CHASE / TIDE VIEW), R restarts, Esc pauses.
+
+The race is drawn in 3D with raw WebGL (no libraries, nothing loaded from the network); where WebGL
+is unavailable it falls back to a top-down view of the same race. `npm test` runs the rules tests
+(laps through checkpoint gates, tide and sandbars, items).
 
 ## Hand-in
 

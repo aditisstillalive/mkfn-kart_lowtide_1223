@@ -1,7 +1,7 @@
 // LOWTIDE — hand-in program for the make.fun bounty "Make the best kart racer game".
 //
-// The entry: an original top-down kart racer on a tidal flat where the tide redraws the track every
-// lap. Each course has a tide schedule (one water level per lap); sandbars become shortcuts on a
+// The entry: an original 3D kart racer (raw WebGL, top-down fallback) on a tidal flat where the tide
+// redraws the track every lap. Each course has a tide schedule (one water level per lap); sandbars become shortcuts on a
 // low-tide lap and drown on a high-tide lap, road fords flood, wet sand slows, hard sand grips and
 // the shallows spray and drift long. 3 courses, 6 karts with AI, 6 position-weighted items, three
 // drift-charge tiers, a lap counter and a finish you can cross first. Plain ES modules under game/,

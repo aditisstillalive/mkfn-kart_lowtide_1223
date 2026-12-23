@@ -1,0 +1,29 @@
+# LOWTIDE — the tide redraws the track every lap
+
+[![bounty](https://make.fun/badge/best-kart-racer-game-20261222-1600.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600)
+[![rank](https://make.fun/badge/best-kart-racer-game-20261222-1600/aditisstillalive/mkfn-kart_lowtide_1223/rank.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600)
+[![reward](https://make.fun/badge/best-kart-racer-game-20261222-1600/aditisstillalive/mkfn-kart_lowtide_1223/reward.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600)
+
+An original kart racer on a tidal flat, entered in the make.fun bounty
+[Make the best kart racer game](https://make.fun/bounty/best-kart-racer-game-20261222-1600).
+
+The water level changes every lap. On a low-tide lap the sandbars rise out of the water and turn into
+shortcuts; on a high-tide lap they drown and the long way round is the only way. Wet sand slows you,
+hard sand grips, and shallow water sprays and drifts long.
+
+## Play
+
+```
+node serve.ts        # then open http://localhost:8080
+```
+
+Arrows / WASD steer and throttle, Space or Shift to drift (hold through a corner to charge sparks),
+X or E to fire the held item, R restarts, Esc pauses.
+
+## Hand-in
+
+```
+mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+```
+
+MIT licensed, see LICENSE.

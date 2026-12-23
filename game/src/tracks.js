@@ -1,6 +1,5 @@
-// The three courses, as data: a closed centreline, road width, where the road dips into fords,
-// the sandbars (shortcuts whose crest height decides when the tide lets you through), the tide
-// level for each lap, pickup rows, dunes and props. Same coast, different tide schedules.
+// The three courses as data: centreline, road width, fords, sandbars (crest height decides when
+// the tide lets you through), tide per lap, pickups, dunes and props.
 
 export const WORLD_W = 3600;
 export const WORLD_H = 2400;
@@ -9,7 +8,6 @@ export const TRACKS = [
   {
     id: 'gullwing',
     name: 'GULLWING FLATS',
-    blurb: 'A flood-tide opener: the bar across the U only rises on lap 2.',
     time: 'morning',
     halfWidth: 78,
     tide: [0.74, 0.3, 0.52],
@@ -34,7 +32,6 @@ export const TRACKS = [
   {
     id: 'saltmarsh',
     name: 'SALTMARSH SPRINT',
-    blurb: 'Starts dry, floods on lap 2, drains hard for the final lap.',
     time: 'noon',
     halfWidth: 76,
     tide: [0.34, 0.7, 0.26],
@@ -58,7 +55,6 @@ export const TRACKS = [
   {
     id: 'lighthouse',
     name: 'LIGHTHOUSE SPIT',
-    blurb: 'An ebb tide: every lap the water falls and the spit grows shortcuts.',
     time: 'sunset',
     halfWidth: 76,
     tide: [0.78, 0.5, 0.24],
@@ -74,9 +70,9 @@ export const TRACKS = [
       { name: 'SPIT CUT', crest: 0.6, radius: 46, path: [[2480, 1985], [3000, 1600], [3220, 1170]] },
     ],
     pickups: [0.16, 0.45, 0.78],
-    dunes: [[2300, 1550, 240], [2100, 900, 0], [1800, 1450, 180], [3450, 2250, 200], [3500, 700, 160], [1240, 1700, 120]],
+    dunes: [[2300, 1550, 240], [2100, 900, 0], [1800, 1450, 180], [3450, 2250, 200], [3500, 700, 160], [1100, 1830, 100]],
     props: [
-      { kind: 'lighthouse', x: 1240, y: 1690 }, { kind: 'boat', x: 2650, y: 1420, a: 2.2 },
+      { kind: 'lighthouse', x: 1100, y: 1822 }, { kind: 'boat', x: 2650, y: 1420, a: 2.2 },
       { kind: 'post', x: 1150, y: 900 }, { kind: 'post', x: 1250, y: 910 }, { kind: 'flag', x: 900, y: 1900 },
     ],
   },

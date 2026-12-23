@@ -106,6 +106,15 @@ export function bindAttribute(gl, loc, buffer, size) {
   gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
 }
 
+// Draws only the given [start, count] index ranges of an indexed mesh.
+export function drawMeshRanges(gl, prog, mesh, ranges) {
+  bindAttribute(gl, prog.loc.aPos, mesh.pos, 3);
+  bindAttribute(gl, prog.loc.aNrm, mesh.nrm, 3);
+  bindAttribute(gl, prog.loc.aCol, mesh.col, 4);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.idx);
+  for (const [start, count] of ranges) gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, start * 4);
+}
+
 export function drawMesh(gl, prog, mesh) {
   bindAttribute(gl, prog.loc.aPos, mesh.pos, 3);
   bindAttribute(gl, prog.loc.aNrm, mesh.nrm, 3);

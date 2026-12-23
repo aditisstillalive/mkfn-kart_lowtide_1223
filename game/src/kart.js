@@ -1,6 +1,5 @@
-// Kart physics: throttle and steering split into forward and sideways velocity, surface grip and
-// drag from the tide, drift and boost, kart-to-kart bumps, and a spin-out that happens exactly once
-// per hit (a spinning or just-recovered kart cannot be spun again).
+// Kart physics: grip and drag by surface, drift and boost, bumps, and a spin-out that happens
+// exactly once per hit.
 
 import { KART, SPIN, SURFACES } from './config.js';
 import { createDriftState, updateDrift, driftTurnRate, cancelDrift } from './drift.js';

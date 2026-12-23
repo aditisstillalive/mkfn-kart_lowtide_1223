@@ -1,12 +1,11 @@
-// The race: builds the world for a course (geometry, heightfield, tide, karts on a staggered grid,
-// pickups), runs the countdown, steps every system in order, tracks lap progress and places,
-// turns the tide when the leader starts a new lap, and records the finish.
+// The race: builds the world, runs the countdown, steps every system, counts laps through ordered
+// gates, ranks places, turns the tide each lap and records the finish.
 
 import { ROSTER, RACE } from './config.js';
 import { TRACKS } from './tracks.js';
 import { buildTrackGeometry, nearestSample, sampleAt } from './trackGeometry.js';
 import { buildHeightfield, cellAt } from './heightfield.js';
-import { createTide, setTideLap, updateTide, tideWord, sandbarOpenAt, sandbarOpen } from './tide.js';
+import { createTide, setTideLap, updateTide, sandbarOpen } from './tide.js';
 import { createKart, stepKart, resolveKartBumps } from './kart.js';
 import { createAiBrain, aiIntent } from './ai.js';
 import { placePickups, updatePickups } from './pickups.js';
@@ -26,8 +25,8 @@ function courseFor(trackIndex) {
   return geoCache.get(trackIndex);
 }
 
-// Three gates a lap must pass in order, at its quarters; a gate that falls on a stretch a sandbar
-// skips moves to just past that bar's exit, so shortcuts stay legal and water cuts don't.
+// Three gates per lap, passed in order, at its quarters; one on a stretch a sandbar skips moves past
+// the bar's exit, so shortcuts stay legal and water cuts don't.
 export function placeCheckpoints(geo) {
   return [0.25, 0.5, 0.75].map((f) => {
     let idx = Math.floor(geo.n * f);
@@ -37,6 +36,12 @@ export function placeCheckpoints(geo) {
     }
     return idx;
   }).sort((a, b) => a - b);
+}
+
+// A kart still racing at the results is timed at its own average pace for the rest.
+export function projectFinish(world, k) {
+  const goal = world.laps * world.geo.length, pace = Math.max(1, k.total) / Math.max(1, world.raceTime);
+  return world.raceTime + Math.max(0, goal - k.total) / pace;
 }
 
 export function gridSlot(geo, slot) {
@@ -68,7 +73,7 @@ export function createRace({ trackIndex = 0, playerKart = 0, seed = 1, allAi = f
     player: karts.find((k) => k.isPlayer),
     tide: createTide(TRACKS[trackIndex].tide),
     pickups: placePickups(geo),
-    hazards: [], events: [], skids: [], banners: [],
+    hazards: [], events: [], skids: [],
     particles: createParticles(),
     phase: 'countdown', countdown: RACE.countdown, raceTime: 0, time: 0, finishTime: 0,
     laps: RACE.laps,
@@ -128,18 +133,6 @@ function rankKarts(world) {
   world.standings = sorted;
 }
 
-function announceTide(world) {
-  const level = world.tide.to;
-  const opened = world.geo.sandbars.filter((b) => sandbarOpenAt(b, level)).map((b) => b.name);
-  const drowned = world.geo.sandbars.filter((b) => !sandbarOpenAt(b, level)).map((b) => b.name);
-  world.banners.push({
-    title: `LAP ${world.tide.lap + 1} · ${tideWord(level)}`,
-    sub: opened.length ? 'THE SEA FALLS · SHORTCUTS UNCOVERED' : 'THE SEA RISES · SHORTCUTS DROWNED',
-    lines: [...opened.map((n) => `${n} OPEN`), ...drowned.map((n) => `${n} DROWNED`)],
-    open: opened.length, t: 0, life: RACE.tideTurnSeconds + 3,
-  });
-}
-
 export function stepRace(world, playerIntent, dt) {
   world.time += dt;
   world.events.length = 0;
@@ -147,7 +140,7 @@ export function stepRace(world, playerIntent, dt) {
     const before = Math.ceil(world.countdown);
     world.countdown -= dt;
     if (Math.ceil(world.countdown) < before && world.countdown > 0) world.events.push({ kind: 'beep' });
-    if (world.countdown <= 0) { world.phase = 'racing'; world.events.push({ kind: 'go' }); announceTide(world); }
+    if (world.countdown <= 0) { world.phase = 'racing'; world.events.push({ kind: 'go' }); }
     // Karts sit on the grid; holding throttle revs the engine only.
     return;
   }
@@ -170,17 +163,19 @@ export function stepRace(world, playerIntent, dt) {
   rankKarts(world);
 
   const leaderLap = Math.max(...world.karts.map((k) => Math.floor(k.total / world.geo.length)));
-  if (setTideLap(world.tide, Math.min(world.laps - 1, leaderLap), world.raceTime)) {
-    announceTide(world);
-    world.events.push({ kind: 'tide', rising: world.tide.to > world.tide.from });
-  }
+  if (setTideLap(world.tide, Math.min(world.laps - 1, leaderLap), world.raceTime)) world.events.push({ kind: 'tide', rising: world.tide.to > world.tide.from });
   updateTide(world.tide, dt);
 
   for (const e of world.events) emitEventParticles(world, e);
   updateParticles(world.particles, dt);
-  for (const b of world.banners) b.t += dt;
-  world.banners = world.banners.filter((b) => b.t < b.life);
 
   if (world.player.finished && world.phase === 'racing') { world.phase = 'finishing'; world.finishTime = world.raceTime; }
-  if (world.phase === 'finishing' && (world.raceTime - world.finishTime > RACE.finishCoolDown || world.karts.every((k) => k.finished))) world.phase = 'results';
+  if (world.phase === 'finishing' && (world.raceTime - world.finishTime > RACE.finishCoolDown || world.karts.every((k) => k.finished))) {
+    world.phase = 'results';
+    let prev = 0; // projected times never beat a kart placed ahead
+    for (const k of [...world.karts].sort((a, b) => a.place - b.place)) {
+      if (!k.finished) k.projectedTime = Math.max(projectFinish(world, k), prev + 0.1);
+      prev = k.finished ? k.finishTime : k.projectedTime;
+    }
+  }
 }

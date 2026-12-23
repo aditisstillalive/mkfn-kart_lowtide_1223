@@ -1,17 +1,15 @@
-// LOWTIDE entry point: sets up the canvas and the view (tilted WebGL, or top-down without WebGL),
-// runs the screen flow (title → countdown → race → results, with pause), steps the simulation at a
-// fixed rate and draws each frame. ?shot=<scene> renders a screenshot scene instead and holds it.
+// Entry point: canvas and view (WebGL, or top-down without it), screen flow (title, countdown,
+// race, results, pause) on a fixed-step sim. ?shot=<scene> renders a screenshot scene instead.
 
 import { VIEW_W, VIEW_H, SIM_HZ } from './config.js';
 import { TRACKS } from './tracks.js';
 import { installInput, readDriverIntent, wasPressed, takeClicks, endInputFrame } from './input.js';
 import { createRace, stepRace } from './race.js';
-import { createCamera3d, followCamera3d, shakeCamera3d, cycleCameraMode, CAMERA_MODES } from './camera3d.js';
+import { createCamera3d, startCamera3d, followCamera3d, shakeCamera3d, cycleCameraMode, cameraPullBack, groundUnder, CAMERA_MODES } from './camera3d.js';
 import { createView } from './view.js';
 import { drawHud, drawToast } from './hud.js';
 import { drawTitle, drawPause, drawResults, hitButton } from './menu.js';
 import { buildTrackGeometry } from './trackGeometry.js';
-import { heightAt } from './heightfield.js';
 import { unlockAudio, setEngine, blip } from './audio.js';
 import { SCENES } from './shots.js';
 
@@ -26,12 +24,11 @@ const shot = new URLSearchParams(location.search).get('shot');
 const app = {
   screen: 'title',
   sel: { track: 0, kart: 0 },
-  camMode: 'tide',
+  camMode: 'chase',
   world: null, cam: null, view: null, toast: null,
   titleGeos: TRACKS.map((t) => buildTrackGeometry(t)),
 };
 
-const groundUnder = (world, k) => Math.max(heightAt(world.field, k.x, k.y), world.tide.level) * 80;
 
 function startAttract() {
   app.world = createRace({ trackIndex: app.sel.track, playerKart: app.sel.kart, seed: 77, allAi: true });
@@ -41,7 +38,7 @@ function startAttract() {
 
 function startRace() {
   app.world = createRace({ trackIndex: app.sel.track, playerKart: app.sel.kart, seed: (Date.now() % 100000) + 1 });
-  app.cam = createCamera3d(app.world.player, app.camMode);
+  app.cam = startCamera3d(app.world, app.camMode);
   app.screen = 'race';
   status.textContent = `Racing ${TRACKS[app.sel.track].name}`;
 }
@@ -82,12 +79,13 @@ function updateRace(dt) {
   if (wasPressed('KeyR')) { startRace(); return; }
   if (wasPressed('KeyC')) { app.toast = { text: `CAMERA: ${cycleCameraMode(app.cam)}`, t: 1.4 }; app.camMode = app.cam.mode; }
   stepRace(w, readDriverIntent(), dt);
+  if (app.cam.mode === 'start' && w.phase !== 'countdown') app.cam.mode = app.cam.then;
   handleSoundEvents(w);
-  followCamera3d(app.cam, w.player, dt, groundUnder(w, w.player));
+  followCamera3d(app.cam, w.player, dt, groundUnder(w, w.player), cameraPullBack(w, w.player));
   setEngine(w.player.speed, true);
   if (app.toast) { app.toast.t -= dt; if (app.toast.t <= 0) app.toast = null; }
   // The table slides in just after the player crosses the line; the race finishes behind it.
-  if (w.phase === 'results' || (w.phase === 'finishing' && w.raceTime - w.finishTime > 0.6)) { app.screen = 'results'; setEngine(0, false); status.textContent = `Finished P${w.player.place}`; }
+  if (w.phase === 'results' || (w.phase === 'finishing' && w.raceTime - w.finishTime > 0.4)) { app.screen = 'results'; setEngine(0, false); status.textContent = `Finished P${w.player.place}`; }
 }
 
 function updateMenus() {
@@ -125,7 +123,7 @@ function frame(now) {
   else { updateMenus(); acc = 0; }
   if (app.screen === 'results') {
     stepRace(app.world, readDriverIntent(), Math.min(elapsed, 1 / 30));
-    followCamera3d(app.cam, app.world.player, elapsed, groundUnder(app.world, app.world.player));
+    followCamera3d(app.cam, app.world.player, elapsed, groundUnder(app.world, app.world.player), cameraPullBack(app.world, app.world.player));
   }
   acc = Math.min(acc, dt * 4);
   draw();
@@ -133,7 +131,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-// A screenshot scene: a real race state seen through one of the play camera modes.
+// A screenshot scene: a real race state through one of the game's cameras.
 function renderShot(name) {
   const scene = SCENES[name] ? SCENES[name]() : SCENES.cover();
   app.view.draw(scene.world, scene.cam);

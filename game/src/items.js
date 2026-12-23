@@ -1,18 +1,17 @@
-// The six items and who gets them. Odds slide with race position, so the further back you are the
-// stronger the item (no rubber band on speed): the leader draws shields and slicks, the tail draws
-// gull dives and tide surges. Using an item hands its effect to the hazard system.
+// The six items and their odds by race position (further back, stronger item; no speed rubber
+// band). Using one hands its effect to the hazard system.
 
 import { giveBoost } from './kart.js';
 import { cancelDrift } from './drift.js';
 import { spawnKelp, spawnAnchor, spawnGull } from './hazards.js';
 
 export const ITEMS = {
-  clam: { name: 'CLAM BOOST', color: '#ffe680', odds: [28, 14], blurb: 'burst of speed (x3 at the back)' },
-  kelp: { name: 'KELP SLICK', color: '#3fbf5a', odds: [36, 4], blurb: 'drop a slick that spins the next kart' },
-  buoy: { name: 'BUOY SHIELD', color: '#ff6a3d', odds: [30, 6], blurb: 'blocks one hit' },
-  anchor: { name: 'ANCHOR DROP', color: '#b8c4d6', odds: [6, 20], blurb: 'lob ahead; ring shows where it lands' },
-  gull: { name: 'GULL DIVE', color: '#f4f4f4', odds: [0, 26], blurb: 'a gull hunts the kart ahead' },
-  surge: { name: 'TIDE SURGE', color: '#36d6ff', odds: [0, 30], blurb: 'ride a wave, bowl karts over' },
+  clam: { name: 'CLAM BOOST', color: '#ffe680', odds: [28, 14] },
+  kelp: { name: 'KELP SLICK', color: '#3fbf5a', odds: [36, 4] },
+  buoy: { name: 'BUOY SHIELD', color: '#ff6a3d', odds: [30, 6] },
+  anchor: { name: 'ANCHOR DROP', color: '#b8c4d6', odds: [6, 20] },
+  gull: { name: 'GULL DIVE', color: '#f4f4f4', odds: [0, 26] },
+  surge: { name: 'TIDE SURGE', color: '#36d6ff', odds: [0, 30] },
 };
 
 export const ITEM_ORDER = ['clam', 'kelp', 'buoy', 'anchor', 'gull', 'surge'];

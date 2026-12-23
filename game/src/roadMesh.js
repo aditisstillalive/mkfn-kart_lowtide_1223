@@ -1,7 +1,7 @@
 // The packed road on its causeway as one ribbon along the centreline: road surface, red and white
 // kerbs, a dashed centre line, the chequered start/finish band and the six grid boxes.
 
-import { PALETTES } from './palettes.js';
+import { PALETTES } from './config.js';
 import { hexToRgb } from './math3d.js';
 import { newMesh, pushQuad } from './glKit.js';
 import { HEIGHT_SCALE } from './terrainMesh.js';

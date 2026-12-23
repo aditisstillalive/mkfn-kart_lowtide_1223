@@ -1,21 +1,11 @@
-// AI drivers: chase a lookahead point on the racing line, drift through tight bends to bank boost,
-// read the tide gauge like a player (take a sandbar only while it is clear of the water), and fire
-// items with a little hesitation. No speed rubber band: an AI's pace is its skill, nothing else.
+// AI drivers: chase the racing line, drift tight bends, take a sandbar only while the tide leaves it
+// clear, fire items with some hesitation. No rubber band: pace is skill alone.
 
 import { sandbarOpenAt } from './tide.js';
 
 export function createAiBrain(spec, rng) {
-  return {
-    skill: spec.skill,
-    lane: rng.range(-0.35, 0.35),
-    nerve: rng.range(0.55, 1.0), // how readily it gambles on a sandbar
-    shortcut: null,
-    decided: new Set(),
-    holdItem: 0,
-    stuckT: 0,
-    reverseT: 0,
-    rng,
-  };
+  // nerve: how readily it gambles on a sandbar.
+  return { skill: spec.skill, lane: rng.range(-0.35, 0.35), nerve: rng.range(0.55, 1.0), shortcut: null, decided: new Set(), holdItem: 0, stuckT: 0, reverseT: 0, rng };
 }
 
 const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -70,10 +60,7 @@ export function aiIntent(kart, world, dt) {
   const ai = kart.ai, geo = world.geo;
   const intent = { throttle: 1, brake: 0, steer: 0, drift: false, fire: false };
 
-  if (!ai.shortcut) {
-    const sc = pickShortcut(kart, world);
-    if (sc) ai.shortcut = sc;
-  }
+  if (!ai.shortcut) ai.shortcut = pickShortcut(kart, world);
 
   // Give up a shortcut if the tide drowns the bar before we are on it, or a hit knocks us past its exit.
   if (ai.shortcut) {

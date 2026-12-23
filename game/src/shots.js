@@ -1,29 +1,25 @@
-// Screenshot scenes (?shot=cover|high|grid|finish): real autopilot races from seeds, each moment
-// scored as the player's own camera (a named play mode) shows it — karts apart, nothing under the
-// HUD, the action in frame — then the best seed is replayed to the best moment.
+// Screenshot scenes (?shot=cover|high|grid|finish): seeded autopilot races, each moment scored as
+// the game's own camera shows it, then the best seed replayed to the best moment.
 
 import { SIM_HZ, VIEW_W, VIEW_H } from './config.js';
 import { createRace, stepRace } from './race.js';
 import { useItem } from './items.js';
-import { createCamera3d, settleCamera3d, cameraMatrix } from './camera3d.js';
+import { createCamera3d, startCamera3d, settleCamera3d, cameraPullBack, groundUnder, cameraMatrix } from './camera3d.js';
 import { projectPoint } from './math3d.js';
 import { heightAt } from './heightfield.js';
 import { HUD_PANELS } from './hud.js';
 import { HEIGHT_SCALE } from './terrainMesh.js';
 
 const DT = 1 / SIM_HZ;
+const hand = (k, item, itemCount) => Object.assign(k, { item, itemCount, rouletteT: 0, spinT: 0, itemCooldown: 0 });
 const IDLE = { throttle: 0, brake: 0, steer: 0, drift: false, fire: false };
 
 function runUntil(world, done, maxSeconds = 400) {
-  for (let i = 0; i < maxSeconds * SIM_HZ; i++) {
-    stepRace(world, IDLE, DT);
-    if (done(world)) return true;
-  }
+  for (let i = 0; i < maxSeconds * SIM_HZ; i++) if ((stepRace(world, IDLE, DT), done(world))) return true;
   return false;
 }
 
 const lapIndex = (world, k) => Math.floor(k.total / world.geo.length);
-const groundH = (world, k) => Math.max(heightAt(world.field, k.x, k.y), world.tide.level) * HEIGHT_SCALE;
 
 function onBar(world, k, barIndex) {
   const bar = world.geo.sandbars[barIndex];
@@ -33,35 +29,31 @@ function onBar(world, k, barIndex) {
 
 function playCamera(world, mode) {
   const cam = createCamera3d(null, mode);
-  settleCamera3d(cam, world.player, groundH(world, world.player));
+  settleCamera3d(cam, world.player, groundUnder(world, world.player), mode === 'chase' ? cameraPullBack(world, world.player) : undefined);
   return cam;
 }
 
-// A moment through the camera: kart screen spots, and a penalty for anything under the HUD or banner.
+// A moment through the camera: kart screen spots, and a penalty for anything under the HUD.
 function lookThrough(world, cam) {
   const { vp } = cameraMatrix(cam, VIEW_W, VIEW_H);
   const at = (x, y, lift = 10) => projectPoint(vp, x, Math.max(heightAt(world.field, x, y), world.tide.level - 0.06) * HEIGHT_SCALE + lift, y, VIEW_W, VIEW_H);
   const panels = Object.values(HUD_PANELS);
-  const b = world.banners[world.banners.length - 1];
-  if (b && b.t < b.life) panels.push({ x: VIEW_W / 2 - 240, y: 74, w: 480, h: 62 + b.lines.length * 18 });
   const covered = (p, pad) => !p || p.x < pad || p.x > VIEW_W - pad || p.y < pad || p.y > VIEW_H - pad
     || panels.some((r) => p.x > r.x - pad && p.x < r.x + r.w + pad && p.y > r.y - pad && p.y < r.y + r.h + pad);
   const spots = world.karts.map((k) => ({ k, body: at(k.x, k.y), tag: at(k.x, k.y, 44) }));
-  const shown = spots.filter((s) => s.body && s.body.x > -40 && s.body.x < VIEW_W + 40 && s.body.y > -40 && s.body.y < VIEW_H + 40);
+  const inFrame = (p, m) => p && p.x > -m && p.x < VIEW_W + m && p.y > -m && p.y < VIEW_H + m;
+  const shown = spots.filter((s) => inFrame(s.body, 40));
   let bad = 0, minGap = Infinity;
   for (const s of shown) {
-    if (covered(s.body, 30)) bad++;
-    if (covered(s.tag, 14)) bad += 0.5;
+    bad += covered(s.body, 30) + covered(s.tag, 14) / 2;
+    for (const o of shown) if (o !== s) minGap = Math.min(minGap, Math.hypot(s.body.x - o.body.x, s.body.y - o.body.y));
   }
-  for (let i = 0; i < shown.length; i++) for (let j = i + 1; j < shown.length; j++) {
-    minGap = Math.min(minGap, Math.hypot(shown[i].body.x - shown[j].body.x, shown[i].body.y - shown[j].body.y));
-  }
-  for (const p of world.pickups) if (p.respawn <= 0) { const s = at(p.x, p.y, 17); if (s && s.x > 0 && s.x < VIEW_W && s.y > 0 && s.y < VIEW_H && covered(s, 12)) bad += 0.25; }
+  for (const p of world.pickups) { const s = at(p.x, p.y, 17); if (p.respawn <= 0 && inFrame(s, 0) && covered(s, 12)) bad += 0.25; }
   const player = spots.find((s) => s.k === world.player).body;
   return { at, covered, shown, bad, minGap, player };
 }
 
-// Best-scoring step over each seed's window, then that seed replayed to it; `act` runs each step.
+// The best-scoring step over the seeds, replayed; `act` runs each step.
 function bestMoment(seeds, start, seconds, score, act = () => {}) {
   let best = null;
   for (const seed of seeds) {
@@ -81,7 +73,7 @@ function bestMoment(seeds, start, seconds, score, act = () => {}) {
 }
 
 export const SCENES = {
-  // Gullwing lap 2, low tide, CLOSE camera: mid-drift on the open bar with a clam boost, rivals close.
+  // Gullwing lap 2, low tide, CHASE camera: mid-drift on the open bar with a clam boost, rivals close.
   cover() {
     const start = (seed) => {
       const w = createRace({ trackIndex: 0, playerKart: 0, seed, allAi: true });
@@ -89,7 +81,7 @@ export const SCENES = {
       w.player.ai.holdItems = true;
       const entry = w.geo.sandbars[0].entryIdx;
       if (!runUntil(w, (r) => lapIndex(r, r.player) === 1 && r.tide.t >= 0.6 && r.player.sampleIdx > entry - 60, 90)) return null;
-      w.player.item = 'clam'; w.player.itemCount = 3; w.player.rouletteT = 0;
+      hand(w.player, 'clam', 3);
       return w;
     };
     // The player fires one clam once the drift on the bar has reached a tier.
@@ -99,76 +91,81 @@ export const SCENES = {
     };
     const score = (w) => {
       const p = w.player, bar = w.geo.sandbars[0];
-      if (!onBar(w, p, 0) || !p.drift.active) return -Infinity;
-      const view = lookThrough(w, playCamera(w, 'close'));
+      if (!onBar(w, p, 0) || !p.drift.active || p.surface !== 'hard') return -Infinity;
+      const view = lookThrough(w, playCamera(w, 'chase'));
       const ends = [bar.path[0], bar.path[2]].map(([x, y]) => view.at(x, y, 0));
       const legs = ends.filter((e) => e && e.x > 40 && e.x < VIEW_W - 40).length;
       const close = view.shown.filter((s) => s.k !== p && Math.hypot(s.body.x - view.player.x, s.body.y - view.player.y) < 330).length;
       const mid = Math.hypot(p.x - bar.path[1][0], p.y - bar.path[1][1]);
       return p.drift.tier * 30 + (p.boostT > 0 ? 40 : 0) + (p.item ? 10 : 0) + legs * 25 + Math.min(3, close) * 12 - mid / 3
-        - view.bad * 40 - (view.minGap < 46 ? 60 : 0) - Math.abs(view.player.x - VIEW_W / 2) / 20;
+        - view.bad * 40 - (view.minGap < 90 ? 60 : 0) - Math.abs(view.player.x - VIEW_W / 2) / 20;
     };
     const world = bestMoment([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], start, 4, score, act);
-    return { world, cam: playCamera(world, 'close') };
+    return { world, cam: playCamera(world, 'chase') };
   },
-  // Same corner, lap 1 high tide, TIDE VIEW: breakers on the drowned bar, a gambler wallowing, a gull strike.
+  // Same corner, lap 1 high tide, CHASE camera: a rival who gambled on the drowned bar wallowing
+  // in the breakers, and a gull from the kart behind striking the player, who spins.
   high() {
     const start = (seed) => {
       const w = createRace({ trackIndex: 0, playerKart: 0, seed, allAi: true });
       const bar = w.geo.sandbars[0];
-      // The player comes up the U's far leg toward the bar's exit, looking straight at the drowned bar.
-      if (!runUntil(w, (r) => lapIndex(r, r.player) === 0 && r.player.sampleIdx > bar.exitIdx - 85 - (seed % 4) * 8, 60)) return null;
-      const p = w.player;
-      // The kart nearest the bar mouth gambles on the drowned crest.
-      const mouth = bar.path[0];
-      const gambler = w.karts.filter((k) => k !== p).sort((a, b) => Math.hypot(a.x - mouth[0], a.y - mouth[1]) - Math.hypot(b.x - mouth[0], b.y - mouth[1]))[0];
-      gambler.ai.shortcut = { bar, step: 1 };
-      // The kart behind the player sends a gull at them.
-      const chaser = w.karts.find((k) => k.place === p.place + 1);
-      if (!chaser) return null;
-      chaser.item = 'gull'; chaser.itemCount = 1; chaser.rouletteT = 0;
-      useItem(chaser, w);
-      w.gambler = gambler;
+      if (!runUntil(w, (r) => lapIndex(r, r.player) === 0 && r.player.sampleIdx > bar.exitIdx - 150 - (seed % 4) * 10, 60)) return null;
+      // The rival nearest the bar's mouth gambles on the drowned crest, as the player comes round the U.
+      const [mx, my] = bar.path[0];
+      w.gambler = w.karts.filter((k) => k !== w.player).sort((a, b) => Math.hypot(a.x - mx, a.y - my) - Math.hypot(b.x - mx, b.y - my))[0];
+      w.gambler.ai.shortcut = { bar, step: 1 };
+      w.barRef = bar;
       return w;
+    };
+    // Coming up the U's far leg, the kart behind the player sends a gull at them.
+    const act = (w) => {
+      const p = w.player;
+      if (w.gullSent || p.sampleIdx < w.barRef.exitIdx - 100) return;
+      const chaser = w.karts.find((k) => k.place === p.place + 1 && k !== w.gambler) || w.karts.find((k) => k !== p && k !== w.gambler);
+      useItem(hand(chaser, 'gull', 1), w);
+      w.gullSent = true;
     };
     const score = (w) => {
       const g = w.hazards.find((h) => h.kind === 'gull');
-      if (!g || g.t < g.warn + 0.04 || g.t > g.warn + 0.3 || !(g.target.spinT > 0)) return -Infinity;
-      const view = lookThrough(w, playCamera(w, 'tide'));
+      if (!g || g.target !== w.player || g.t < g.warn + 0.04 || g.t > g.warn + 0.3 || !(g.target.spinT > 0)) return -Infinity;
+      const view = lookThrough(w, playCamera(w, 'chase'));
       const hit = view.shown.find((s) => s.k === g.target);
       const gam = view.shown.find((s) => s.k === w.gambler);
       if (!hit || view.covered(hit.body, 40)) return -Infinity;
-      const bogged = gam && onBar(w, w.gambler, 0) && w.gambler.surface === 'deep' ? 60 : gam ? 15 : 0;
+      const bogged = gam && onBar(w, w.gambler, 0) && w.gambler.surface === 'deep' && !view.covered(gam.body, 40) ? 120 : 0;
       const centred = Math.hypot(hit.body.x - VIEW_W / 2, hit.body.y - VIEW_H / 2) / 8;
       const offRoad = w.player.surface === 'deep' || w.player.surface === 'shallow' ? 120 : 0;
-      return 100 + bogged - centred - offRoad - view.bad * 40 - (view.minGap < 46 ? 50 : 0);
+      return 100 + bogged - centred - offRoad - view.bad * 40 - (view.minGap < 90 ? 50 : 0);
     };
-    const world = bestMoment([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], start, 2.6, score);
-    return { world, cam: playCamera(world, 'tide') };
+    const world = bestMoment([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], start, 6, score, act);
+    return { world, cam: playCamera(world, 'chase') };
   },
-  // Saltmarsh grid mid-countdown from the back row: six karts, the arch lights, item boxes ahead.
+  // Saltmarsh grid mid-countdown through the START camera: six karts, the arch lights, boxes ahead.
   grid() {
     const world = createRace({ trackIndex: 1, playerKart: 2, seed: 3 });
     runUntil(world, (w) => w.countdown < 1.5);
-    return { world, cam: playCamera(world, 'tide') };
+    return { world, cam: startCamera3d(world, 'chase') };
   },
-  // Lighthouse Spit at sunset: first across the line, lighthouse beyond, results column beside.
+  // Lighthouse Spit at sunset, CHASE camera: just past the line in first, the arch and chequers
+  // behind, rivals chasing, the lighthouse beyond, and the results column sliding in.
   finish() {
-    const start = (seed) => {
+    // Seeds (with the player's driving skill) whose finishes are close, found by running the races.
+    const start = ([seed, skill]) => {
       const w = createRace({ trackIndex: 2, playerKart: 0, seed, allAi: true });
       for (const k of w.karts) k.ai.skill = 1;
-      w.player.ai.skill = 1.02;
-      if (!runUntil(w, (r) => r.player.finished, 300) || w.player.place !== 1) return null;
-      runUntil(w, () => false, 0.62);
+      w.player.ai.skill = skill;
+      if (!runUntil(w, (r) => r.player.finished || r.karts.some((k) => k.finished), 300) || !w.player.finished) return null;
       return w;
     };
     const score = (w) => {
-      if (w.raceTime - w.finishTime < 0.62) return -Infinity;
-      const view = lookThrough(w, playCamera(w, 'tide'));
-      const behind = view.shown.filter((s) => s.k !== w.player && s.body.x < 860).length;
-      return behind * 30 - view.bad * 20 - (view.minGap < 46 ? 40 : 0);
+      if (w.raceTime - w.finishTime < 0.4) return -Infinity;
+      const view = lookThrough(w, playCamera(w, 'chase'));
+      const line = view.at(w.geo.x[0], w.geo.y[0], 0), tower = view.at(1100, 1822, 160);
+      const behind = view.shown.filter((s) => s.k !== w.player && !view.covered(s.body, 20)).length;
+      const past = line ? Math.max(0, Math.min(200, view.player.x - line.x)) / 2 : 0; // clear of the arch
+      return behind * 40 + past + (line && line.x > 120 && line.x < 520 ? 80 : 0) + (tower && tower.y > 10 && tower.x < 930 ? 40 : 0) - view.bad * 20 - (view.minGap < 90 ? 40 : 0);
     };
-    const world = bestMoment([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14], start, 1 / SIM_HZ, score);
-    return { world, cam: playCamera(world, 'tide'), showResults: true };
+    const world = bestMoment([[12, 0.9], [13, 0.93], [18, 0.93]], start, 0.8, score);
+    return { world, cam: playCamera(world, 'chase'), showResults: true };
   },
 };

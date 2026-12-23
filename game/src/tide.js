@@ -41,5 +41,3 @@ export function sandbarOpenAt(bar, level) {
 export function sandbarOpen(bar, tide) {
   return sandbarOpenAt(bar, tide.level);
 }
-
-// True while the water is rising (flood) rather than falling (ebb).

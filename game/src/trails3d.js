@@ -1,6 +1,5 @@
-// Trails on the ground: dark skid marks where karts drift on sand or road (they fade slowly) and
-// white wakes where they plough through water (they spread and fade within seconds). Segments come
-// from the simulation's world.skids and are kept in a ring of the most recent ones.
+// Ground trails from world.skids: dark skid marks on sand and road (slow fade) and white wakes in
+// water (spread and fade fast), kept in a ring of the latest segments.
 
 import { IDENTITY } from './math3d.js';
 

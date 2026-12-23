@@ -1,8 +1,7 @@
-// The sand as a mesh: one vertex every two heightfield cells, lifted by its height, coloured from
-// sand to dune grass by height with a damp band low down, and shaded by its slope. The water sheet
-// is built on the same grid, so the shoreline is exactly where the sand meets the tide.
+// The sand mesh: a vertex every two heightfield cells, coloured sand to dune grass with a damp band,
+// on the same grid as the water sheet so the shoreline is exact.
 
-import { PALETTES } from './palettes.js';
+import { PALETTES } from './config.js';
 import { fbm } from './rng.js';
 
 export const HEIGHT_SCALE = 80;
@@ -12,14 +11,20 @@ export function gridSize(field) {
   return { gw: Math.floor((field.w - 1) / GRID_STEP) + 1, gh: Math.floor((field.h - 1) / GRID_STEP) + 1 };
 }
 
-export function gridIndices(gw, gh) {
-  const idx = new Uint32Array((gw - 1) * (gh - 1) * 6);
+// Grid triangles laid out tile by tile, each tile with its index range and box, to draw only those in view.
+const TILE = 24;
+export function gridIndices(gw, gh, spacing) {
+  const idx = new Uint32Array((gw - 1) * (gh - 1) * 6), tiles = [];
   let k = 0;
-  for (let j = 0; j < gh - 1; j++) for (let i = 0; i < gw - 1; i++) {
-    const a = j * gw + i, b = a + 1, c = a + gw, d = c + 1;
-    idx[k++] = a; idx[k++] = c; idx[k++] = b; idx[k++] = b; idx[k++] = c; idx[k++] = d;
+  for (let tj = 0; tj < gh - 1; tj += TILE) for (let ti = 0; ti < gw - 1; ti += TILE) {
+    const start = k, i1 = Math.min(gw - 1, ti + TILE), j1 = Math.min(gh - 1, tj + TILE);
+    for (let j = tj; j < j1; j++) for (let i = ti; i < i1; i++) {
+      const a = j * gw + i, b = a + 1, c = a + gw, d = c + 1;
+      idx[k++] = a; idx[k++] = c; idx[k++] = b; idx[k++] = b; idx[k++] = c; idx[k++] = d;
+    }
+    tiles.push({ start, count: k - start, box: [ti * spacing, -12, tj * spacing, i1 * spacing, 200, j1 * spacing] });
   }
-  return idx;
+  return { idx, tiles };
 }
 
 const mix3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];

@@ -1,6 +1,5 @@
-// Track geometry: turns a course's control points into an evenly spaced closed centreline, with
-// tangents, normals, road height per sample, a racing line, the nearest-sample search that drives
-// lap progress, and each sandbar's entry and exit along the lap.
+// Track geometry: an evenly spaced closed centreline with tangents, road height, racing line,
+// nearest-sample search for lap progress, and each sandbar's entry and exit.
 
 const STEP = 8;
 
@@ -69,8 +68,7 @@ export function buildTrackGeometry(def) {
   return geo;
 }
 
-// An elastic-band racing line: repeatedly pull each point toward its neighbours' midpoint,
-// clamped inside the road, so it cuts apexes the way a good driver does.
+// An elastic-band racing line: points pulled toward their neighbours, kept on the road, cut apexes.
 function buildRacingLine(geo) {
   const { n, x, y, tx, ty, halfWidth } = geo;
   const off = new Float32Array(n);
@@ -129,5 +127,3 @@ function describeSandbar(geo, bar) {
   const exit = nearestSample(geo, b[0], b[1]).idx;
   return { ...bar, entryIdx: entry, exitIdx: exit };
 }
-
-// Signed lateral offset of a point from the centreline at sample i (positive = right of travel).

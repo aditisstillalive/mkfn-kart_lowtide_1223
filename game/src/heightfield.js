@@ -1,6 +1,5 @@
-// The tidal flat as a heightfield: seabed ripples, the raised road causeway (dipping into fords),
-// sandbar ridges and dunes. Water covers every cell lower than the tide, so this one grid decides
-// what is road, sand, shallows or sea on every lap.
+// The tidal flat as a heightfield: ripples, the road causeway with its fords, sandbar ridges, dunes.
+// Water covers every cell below the tide, so this grid decides road, sand, shallows or sea.
 
 import { CELL } from './config.js';
 import { WORLD_W, WORLD_H } from './tracks.js';

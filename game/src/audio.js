@@ -7,13 +7,9 @@ export function unlockAudio() {
   if (ac) return;
   try {
     ac = new AudioContext();
-    engine = ac.createOscillator();
-    engine.type = 'sawtooth';
-    const filter = ac.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.value = 900;
-    engineGain = ac.createGain();
-    engineGain.gain.value = 0;
+    engine = new OscillatorNode(ac, { type: 'sawtooth' });
+    const filter = new BiquadFilterNode(ac, { type: 'lowpass', frequency: 900 });
+    engineGain = new GainNode(ac, { gain: 0 });
     engine.connect(filter).connect(engineGain).connect(ac.destination);
     engine.start();
   } catch {
@@ -51,11 +47,8 @@ function wash(rising) {
   const buf = ac.createBuffer(1, Math.floor(ac.sampleRate * len), ac.sampleRate);
   const data = buf.getChannelData(0);
   for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-  const src = ac.createBufferSource();
-  src.buffer = buf;
-  const filter = ac.createBiquadFilter();
-  filter.type = 'bandpass';
-  filter.Q.value = 0.8;
+  const src = new AudioBufferSourceNode(ac, { buffer: buf });
+  const filter = new BiquadFilterNode(ac, { type: 'bandpass', Q: 0.8 });
   filter.frequency.setValueAtTime(rising ? 300 : 1800, t);
   filter.frequency.exponentialRampToValueAtTime(rising ? 1800 : 300, t + len);
   const g = ac.createGain();
@@ -64,8 +57,7 @@ function wash(rising) {
   g.gain.exponentialRampToValueAtTime(0.001, t + len);
   src.connect(filter).connect(g).connect(ac.destination);
   src.start(t);
-  const horn = ac.createOscillator(), hg = ac.createGain();
-  horn.type = 'sine';
+  const horn = new OscillatorNode(ac, { type: 'sine' }), hg = ac.createGain();
   horn.frequency.setValueAtTime(rising ? 147 : 196, t);
   horn.frequency.linearRampToValueAtTime(rising ? 196 : 147, t + 0.9);
   hg.gain.setValueAtTime(0.06, t);

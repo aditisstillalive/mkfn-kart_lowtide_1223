@@ -1,8 +1,5 @@
-// The race HUD, kept slim so the course has the screen: place, lap and clock; a narrow standings
-// column; one headline strip with this lap's tide and a three-lap forecast; the course map; and
-// one block with the item slot, drift charge (three tiers) and speed on the current surface. Plus
-// the tide-turn banner, countdown, finish flash and toasts. HUD_PANELS lists every panel's
-// rectangle so screenshot framing can keep karts out from under them.
+// The slim race HUD: place/lap/clock, standings, one tide strip with forecast, map, item + drift +
+// speed and countdown. HUD_PANELS lists each panel so shots keep karts out from under them.
 
 import { VIEW_W, VIEW_H, DRIFT, SURFACES } from './config.js';
 import { ITEMS, ITEM_ORDER } from './items.js';
@@ -10,7 +7,6 @@ import { tideWord, sandbarOpenAt } from './tide.js';
 import { drawCourseMap } from './minimap.js';
 import { drawItemIcon } from './itemIcons.js';
 
-const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th'];
 const PANEL = 'rgba(6,26,36,0.86)';
 
 export const HUD_PANELS = {
@@ -53,17 +49,14 @@ export function drawHud(ctx, world) {
   drawMap(ctx, world);
   drawItemSlot(ctx, p, world.time);
   drawDriftAndSpeed(ctx, p);
-  drawBanner(ctx, world);
   if (world.phase === 'countdown') drawCountdown(ctx, world);
-  if (world.phase === 'finishing') drawFinishFlash(ctx, world);
 }
 
 function drawPlaceAndLap(ctx, world, p) {
   const r = HUD_PANELS.place;
   panel(ctx, r);
-  const place = ORD[p.place - 1];
-  text(ctx, place.replace(/\D+$/, ''), r.x + 12, r.y + 66, 64, '#ffffff', 900);
-  text(ctx, place.replace(/^\d+/, ''), r.x + 50, r.y + 40, 24, '#ffd60a', 900);
+  text(ctx, `${p.place}`, r.x + 12, r.y + 66, 64, '#ffffff', 900);
+  text(ctx, ['st', 'nd', 'rd'][p.place - 1] || 'th', r.x + 50, r.y + 40, 24, '#ffd60a', 900);
   const lap = Math.min(world.laps, Math.max(1, Math.floor(p.total / world.geo.length) + 1));
   text(ctx, 'LAP', r.x + 112, r.y + 26, 13, 'rgba(255,255,255,0.7)');
   text(ctx, `${p.finished ? world.laps : lap}/${world.laps}`, r.x + 110, r.y + 62, 36, '#ffffff', 900);
@@ -86,7 +79,7 @@ function drawStandings(ctx, world) {
   });
 }
 
-// One strip: this lap's tide in words, then the three laps' tides as chips with open-bar counts.
+// This lap's tide in words, then each lap's tide as a chip with its open-bar count.
 function drawTideStrip(ctx, world) {
   const r = HUD_PANELS.headline, level = world.tide.level, bars = world.geo.sandbars;
   const open = bars.filter((b) => sandbarOpenAt(b, level));
@@ -137,7 +130,7 @@ function drawDriftAndSpeed(ctx, p) {
   const charge = p.drift.active ? p.drift.charge : 0;
   text(ctx, p.boostT > 0 ? 'BOOST!' : p.drift.active ? 'DRIFT' : 'DRIFT [SPACE]', r.x + 10, r.y + 18, 12, p.boostT > 0 ? '#ffb13b' : '#fff', 900);
   const kmh = Math.round(p.speed * 0.32);
-  text(ctx, `${kmh} KM/H · ${SURFACES[p.surface].label}`, r.x + r.w - 10, r.y + 18, 12, surfaceColor(p.surface), 900, 'right');
+  text(ctx, `${kmh} KM/H · ${SURFACES[p.surface].label}`, r.x + r.w - 10, r.y + 18, 12, SURFACES[p.surface].spray ? '#7ff0ff' : '#ffe39a', 900, 'right');
   const bx = r.x + 10, by = r.y + 25, bw = r.w - 20, bh = 13;
   ctx.fillStyle = 'rgba(255,255,255,0.12)';
   ctx.fillRect(bx, by, bw, bh);
@@ -155,26 +148,6 @@ function drawDriftAndSpeed(ctx, p) {
   if (p.boostT > 0) { ctx.fillStyle = '#ffb13b'; ctx.fillRect(bx, by + bh - 3, Math.min(1, p.boostT / 1.5) * bw, 3); }
 }
 
-function surfaceColor(kind) {
-  return { road: '#d9d9d9', kerb: '#ff8a80', hard: '#ffe39a', wet: '#c89b66', soft: '#e8c98a', shallow: '#7ff0ff', deep: '#4aa3ff', dune: '#a8d080' }[kind];
-}
-
-// The tide-turn banner: shown for a few seconds as each lap's tide arrives.
-function drawBanner(ctx, world) {
-  const b = world.banners[world.banners.length - 1];
-  if (!b) return;
-  ctx.save();
-  ctx.globalAlpha = Math.min(1, b.t * 4, (b.life - b.t) * 2);
-  const w = 480, x = VIEW_W / 2 - w / 2, y = 74;
-  ctx.fillStyle = b.open ? 'rgba(10,110,60,0.9)' : 'rgba(10,50,110,0.9)';
-  ctx.beginPath(); ctx.roundRect(x, y, w, 62 + b.lines.length * 18, 14); ctx.fill();
-  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
-  text(ctx, b.title, x + w / 2, y + 30, 26, '#ffffff', 900, 'center');
-  text(ctx, b.sub, x + w / 2, y + 50, 13, '#fff6b0', 900, 'center');
-  b.lines.forEach((l, i) => text(ctx, l, x + w / 2, y + 70 + i * 18, 14, l.endsWith('OPEN') ? '#9dffb8' : '#ffb0a8', 900, 'center'));
-  ctx.restore();
-}
-
 function drawCountdown(ctx, world) {
   const n = Math.ceil(world.countdown), f = world.countdown - Math.floor(world.countdown);
   ctx.save();
@@ -184,12 +157,7 @@ function drawCountdown(ctx, world) {
   text(ctx, 'HOLD ↑ TO REV · DRIFT WITH SPACE · ITEMS WITH X · C CAMERA', VIEW_W / 2, 92, 14, '#ffffff', 800, 'center');
 }
 
-function drawFinishFlash(ctx, world) {
-  const p = world.player;
-  text(ctx, p.place === 1 ? 'FIRST ACROSS THE LINE!' : `FINISHED ${ORD[p.place - 1]}`, VIEW_W / 2, VIEW_H / 2 - 120, 50, '#ffd60a', 900, 'center');
-}
-
-// A short message in the middle of the screen, such as the camera mode after pressing C.
+// A short message mid-screen, such as the camera mode after C.
 export function drawToast(ctx, msg) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.font = '900 20px system-ui, sans-serif';

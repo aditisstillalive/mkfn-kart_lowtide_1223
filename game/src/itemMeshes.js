@@ -1,17 +1,23 @@
-// Pieces drawn many times a frame, each built once and placed by a model matrix: the item box,
-// anchor, gull, sandbar marker poles, start lights, boost flame, and flat unit discs and rings for
-// shadows, telegraphs and shields.
+// Pieces drawn many times a frame, placed by model matrix: item box, anchor, gull, bar poles, start
+// lights, boost flame, and unit discs and rings for shadows and telegraphs.
 
 import { newMesh, addBox, addCone, pushQuad, pushTri } from './glKit.js';
 
 const UP = [0, 1, 0];
 
 export function itemBox() {
-  const m = newMesh(), glass = [0.25, 0.88, 0.85, 0.92], rim = [0.9, 1, 0.98, 1];
-  addBox(m, 0, 0, 0, 18, 18, 18, glass);
-  for (const y of [-9.3, 9.3]) for (const z of [-9.3, 9.3]) addBox(m, 0, y, z, 19, 1.4, 1.4, rim);
-  for (const y of [-9.3, 9.3]) for (const x of [-9.3, 9.3]) addBox(m, x, y, 0, 1.4, 1.4, 19, rim);
-  for (const x of [-9.3, 9.3]) for (const z of [-9.3, 9.3]) addBox(m, x, 0, z, 1.4, 19, 1.4, rim);
+  // A 13-unit glass cube with white rims and a white plus on every face, so a row reads as boxes.
+  const m = newMesh(), glass = [0.2, 0.8, 0.82, 0.92], rim = [0.9, 1, 0.98, 1], E = 6.7;
+  addBox(m, 0, 0, 0, 13, 13, 13, glass);
+  for (const a of [-E, E]) for (const b of [-E, E]) {
+    addBox(m, 0, a, b, 14, 1.2, 1.2, rim);
+    addBox(m, a, b, 0, 1.2, 1.2, 14, rim);
+    addBox(m, a, 0, b, 1.2, 14, 1.2, rim);
+  }
+  const W = 13.6, L = 8, T = 2.2;
+  addBox(m, 0, 0, 0, W, L, T, rim); addBox(m, 0, 0, 0, W, T, L, rim);
+  addBox(m, 0, 0, 0, L, W, T, rim); addBox(m, 0, 0, 0, T, W, L, rim);
+  addBox(m, 0, 0, 0, L, T, W, rim); addBox(m, 0, 0, 0, T, L, W, rim);
   return m;
 }
 
@@ -52,6 +58,7 @@ export function lamp(color) {
   const m = newMesh();
   addBox(m, 0, 0, 0, 14, 8, 16, [0.1, 0.1, 0.12]);
   addBox(m, 0, 4.6, 0, 11, 2, 13, color);
+  for (const x of [-7.3, 7.3]) addBox(m, x, 0, 0, 1, 6, 12, color); // faces both ways along the road
   return m;
 }
 

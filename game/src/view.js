@@ -1,6 +1,5 @@
-// Picks how the race is drawn: the tilted WebGL view, or, where WebGL is unavailable, the original
-// top-down view (loaded only then). Either way draw(world, cam) paints the scene and its labels
-// onto the game canvas; the HUD and menus go on top.
+// Picks the view: tilted WebGL, or the top-down fallback (loaded only then). draw(world, cam) paints
+// the scene and labels; HUD and menus go on top.
 
 import { createScene3d } from './scene3d.js';
 import { drawSceneLabels } from './sceneLabels.js';

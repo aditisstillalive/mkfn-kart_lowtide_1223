@@ -1,11 +1,11 @@
-// Draws one frame of the race in WebGL from the tilted camera: sand, road and scenery, the tide's
-// water sheet, trails, sandbar poles, start lights, item boxes, hazards, karts with shadows, boost
-// flames and shields, then particles. Course meshes are built once per course and kept.
+// One WebGL frame: sand, road, scenery, the tide's water, trails, poles, start lights, item boxes,
+// hazards, karts, flames, particles. Course meshes are built once and culled by tile.
 
 import { SOLID_VS, SOLID_FS, WATER_VS, WATER_FS, POINTS_VS, POINTS_FS } from './shaders3d.js';
-import { compileProgram, uploadMesh, drawMesh, bindAttribute } from './glKit.js';
+import { compileProgram, uploadMesh, drawMesh, drawMeshRanges, bindAttribute } from './glKit.js';
+import { boxVisible, visibleRanges, splitByRegion } from './culling.js';
 import { placeModel, IDENTITY, hexToRgb } from './math3d.js';
-import { HEIGHT_SCALE, gridSize, gridIndices, buildTerrainMesh } from './terrainMesh.js';
+import { HEIGHT_SCALE, GRID_STEP, gridSize, gridIndices, buildTerrainMesh } from './terrainMesh.js';
 import { buildWaterSheet, buildSeaSkirt } from './waterMesh.js';
 import { buildRoadMesh } from './roadMesh.js';
 import { buildPropsMesh, startLightSpots } from './propMeshes.js';
@@ -13,9 +13,13 @@ import { buildKartMesh } from './kartMeshes.js';
 import * as pieces from './itemMeshes.js';
 import { cameraMatrix } from './camera3d.js';
 import { createTrails } from './trails3d.js';
-import { PALETTES } from './palettes.js';
+import { PALETTES } from './config.js';
 import { heightAt } from './heightfield.js';
 import { sandbarOpen } from './tide.js';
+
+// Karts drawn larger than their 30-unit body so drivers read at play distance.
+export const KART_DRAW_SCALE = 1.7;
+const KS = KART_DRAW_SCALE;
 
 export function createScene3d(canvas) {
   const gl = canvas.getContext('webgl', { antialias: true, alpha: false, preserveDrawingBuffer: true });
@@ -29,7 +33,7 @@ export function createScene3d(canvas) {
     poleOpen: up(pieces.markerPole([0.16, 0.85, 0.4])), poleShut: up(pieces.markerPole([1, 0.24, 0.2])),
     lampOff: up(pieces.lamp([0.2, 0.2, 0.22])), lampRed: up(pieces.lamp([1, 0.2, 0.15])), lampGreen: up(pieces.lamp([0.2, 1, 0.4])),
     shadow: up(pieces.unitDisc([0, 0, 0, 1])), disc: up(pieces.unitDisc([1, 1, 1, 1])),
-    ring: up(pieces.unitRing([1, 1, 1, 1], 0.86)), dashed: up(pieces.unitRing([1, 1, 1, 1], 0.88, 10)),
+    dashed: up(pieces.unitRing([1, 1, 1, 1], 0.88, 10)),
   };
   const karts = new Map();
   const courses = new Map();
@@ -40,15 +44,15 @@ export function createScene3d(canvas) {
     if (courses.has(world.geo)) return courses.get(world.geo);
     const { field, geo, track } = world;
     const { gw, gh } = gridSize(field);
-    const idx = gridIndices(gw, gh);
+    const { idx, tiles } = gridIndices(gw, gh, GRID_STEP * field.cell);
     const terrain = uploadMesh(gl, buildTerrainMesh(field, track.time, idx));
+    // Road and scenery in 600-unit pieces, each skipped when its box is off screen.
+    const pieces = (mesh) => splitByRegion(mesh, 600).map((r) => ({ mesh: uploadMesh(gl, r.mesh), box: [r.box[0] - 4, r.box[1] - 4, r.box[2] - 4, r.box[3] + 4, r.box[4] + 4, r.box[5] + 4] }));
     const sheet = buildWaterSheet(field), skirt = buildSeaSkirt(field);
     const waterBuf = (w, index) => {
-      const b = (data) => { const x = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, x); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); return x; };
-      const e = gl.createBuffer();
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, e);
-      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, index, gl.STATIC_DRAW);
-      return { xz: b(w.xz), ground: b(w.ground), bar: b(w.bar), idx: e, count: index.length };
+      const b = (target, data) => { const x = gl.createBuffer(); gl.bindBuffer(target, x); gl.bufferData(target, data, gl.STATIC_DRAW); return x; };
+      const a = (data) => b(gl.ARRAY_BUFFER, data);
+      return { xz: a(w.xz), ground: a(w.ground), bar: a(w.bar), idx: b(gl.ELEMENT_ARRAY_BUFFER, index), count: index.length };
     };
     const poles = geo.sandbars.map((bar) => {
       const spots = [];
@@ -63,8 +67,8 @@ export function createScene3d(canvas) {
       return spots;
     });
     const c = {
-      terrain, water: waterBuf(sheet, idx), skirt: waterBuf(skirt, skirt.idx), poles, lights: startLightSpots(geo),
-      road: uploadMesh(gl, buildRoadMesh(geo, track.time, world.karts.length)), props: uploadMesh(gl, buildPropsMesh(world)),
+      terrain, tiles, water: waterBuf(sheet, idx), skirt: waterBuf(skirt, skirt.idx), poles, lights: startLightSpots(geo),
+      road: pieces(buildRoadMesh(geo, track.time, world.karts.length)), props: pieces(buildPropsMesh(world)),
     };
     courses.set(geo, c);
     return c;
@@ -82,6 +86,9 @@ export function createScene3d(canvas) {
     const W = canvas.width, H = canvas.height, pal = PALETTES[world.track.time];
     const course = courseFor(world);
     const { vp, eye } = cameraMatrix(cam, W, H);
+    const stats = { calls: 0, tris: 0 };
+    const ranges = visibleRanges(vp, course.tiles);
+    const rangeTris = ranges.reduce((n, r) => n + r[1] / 3, 0);
     gl.viewport(0, 0, W, H);
     const deep = pal.deep.map((v) => v / 255);
     gl.clearColor(deep[0], deep[1], deep[2], 1);
@@ -102,15 +109,19 @@ export function createScene3d(canvas) {
       gl.uniform1f(solid.loc.uLit, opts.lit ?? 1);
       gl.uniform1f(solid.loc.uAlpha, opts.alpha ?? 1);
       gl.uniform4fv(solid.loc.uTint, opts.tint ?? [0, 0, 0, 0]);
-      drawMesh(gl, solid, mesh);
+      if (opts.ranges) drawMeshRanges(gl, solid, mesh, opts.ranges);
+      else drawMesh(gl, solid, mesh);
+      stats.calls += opts.ranges ? opts.ranges.length : 1;
+      stats.tris += opts.ranges ? rangeTris : mesh.count / 3;
     };
+    const drawPieces = (list) => { for (const p of list) if (boxVisible(vp, p.box)) draw(p.mesh); };
 
-    draw(course.terrain);
+    draw(course.terrain, IDENTITY, { ranges });
     gl.enable(gl.POLYGON_OFFSET_FILL);
     gl.polygonOffset(-2, -4);
-    draw(course.road);
+    drawPieces(course.road);
     gl.disable(gl.POLYGON_OFFSET_FILL);
-    draw(course.props);
+    drawPieces(course.props);
 
     world.geo.sandbars.forEach((bar, i) => {
       const mesh = sandbarOpen(bar, world.tide) ? P.poleOpen : P.poleShut;
@@ -124,7 +135,7 @@ export function createScene3d(canvas) {
     const spin = world.time * 1.3, bob = Math.sin(world.time * 2.6) * 2;
     for (const p of world.pickups) {
       if (p.respawn > 0) continue;
-      draw(P.box, placeModel(p.x, standY(world, p.x, p.y) + 17 + bob, p.y, spin));
+      draw(P.box, placeModel(p.x, standY(world, p.x, p.y) + 14 + bob, p.y, spin, 1.15));
     }
     for (const h of world.hazards) {
       if (h.kind === 'anchor') {
@@ -143,15 +154,16 @@ export function createScene3d(canvas) {
       const roll = k.drift.active ? k.drift.dir * 0.1 : 0;
       const y = standY(world, k.x, k.y) + (k.drift.hop > 0 ? 5 : 0);
       const flash = k.immuneT > 0 && Math.floor(world.time * 16) % 2 ? [1, 1, 1, 0.5] : undefined;
-      draw(kartMesh(k.spec), placeModel(k.x, y, k.y, yaw, 1.35, 1.35, 1.35, roll), { tint: flash });
+      draw(kartMesh(k.spec), placeModel(k.x, y, k.y, yaw, KS, KS, KS, roll), { tint: flash });
     }
 
     // Translucent passes: shadows, the sea, trails, telegraphs, shields and flames, then particles.
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);
-    for (const k of world.karts) draw(P.shadow, placeModel(k.x + 4, Math.max(heightAt(world.field, k.x, k.y) * HEIGHT_SCALE, 0) + 1.6, k.y + 5, -k.heading, 25, 1, 17), { lit: 0, alpha: 0.3 });
-    drawWater(world, course, vp, eye, pal);
+    for (const k of world.karts) draw(P.shadow, placeModel(k.x + 4, Math.max(heightAt(world.field, k.x, k.y) * HEIGHT_SCALE, 0) + 1.6, k.y + 5, -k.heading, 19 * KS, 1, 13 * KS), { lit: 0, alpha: 0.3 });
+    drawWater(world, course, vp, eye, pal, ranges, stats);
+    stats.tris += rangeTris;
     gl.useProgram(solid.program);
     trails.draw(world, solid, vp, (x, y) => standY(world, x, y) + 0.8);
     gl.useProgram(solid.program);
@@ -170,23 +182,25 @@ export function createScene3d(canvas) {
     }
     for (const k of world.karts) {
       const y = standY(world, k.x, k.y);
-      if (k.shield) draw(P.dashed, placeModel(k.x, y + 6, k.y, world.time * 3, 27, 1, 27), { lit: 0, tint: [1, 0.42, 0.24, 1] });
+      if (k.shield) draw(P.dashed, placeModel(k.x, y + 6, k.y, world.time * 3, 20 * KS, 1, 20 * KS), { lit: 0, tint: [1, 0.42, 0.24, 1] });
       if (k.boostT > 0 || k.surgeT > 0) {
         const c = Math.cos(k.heading), s = Math.sin(k.heading), len = 7 + Math.min(1, (k.boostT || 0.5) * 2) * (5 + 2 * k.boostTier);
         const tint = k.surgeT > 0 ? [0.5, 0.95, 1, 0.6] : k.boostTier >= 3 ? [1, 0.42, 0.82, 0.5] : undefined;
-        draw(P.flame, placeModel(k.x - c * 19, y + 7, k.y - s * 19, -k.heading, len, 4.5, 4.5), { lit: 0, alpha: 0.9, tint });
-        draw(P.disc, placeModel(k.x, y + 2, k.y, 0, 34, 1, 34), { lit: 0, alpha: 0.22, tint: k.surgeT > 0 ? [0.5, 0.95, 1, 1] : [1, 0.7, 0.25, 1] });
+        draw(P.flame, placeModel(k.x - c * 14 * KS, y + 5 * KS, k.y - s * 14 * KS, -k.heading, len * KS * 0.75, 3.4 * KS, 3.4 * KS), { lit: 0, alpha: 0.9, tint });
+        draw(P.disc, placeModel(k.x, y + 2, k.y, 0, 25 * KS, 1, 25 * KS), { lit: 0, alpha: 0.22, tint: k.surgeT > 0 ? [0.5, 0.95, 1, 1] : [1, 0.7, 0.25, 1] });
       }
     }
     drawParticles(world, vp);
     gl.depthMask(true);
     gl.disable(gl.BLEND);
-    return { vp, eye, standY: (x, y) => standY(world, x, y) };
+    stats.calls += 2; // trails and particles
+    return { vp, eye, stats, standY: (x, y) => standY(world, x, y) };
   }
 
   const resetAttributes = () => { for (let i = 0; i < 8; i++) gl.disableVertexAttribArray(i); };
 
-  function drawWater(world, course, vp, eye, pal) {
+  // The sea is one static sheet over the same tiles as the sand: only the level uniform moves.
+  function drawWater(world, course, vp, eye, pal, ranges, stats) {
     resetAttributes();
     gl.useProgram(water.program);
     const L = water.loc, drowned = [0, 1, 2].map((i) => (world.geo.sandbars[i] && !sandbarOpen(world.geo.sandbars[i], world.tide) ? 1 : 0));
@@ -204,7 +218,8 @@ export function createScene3d(canvas) {
       bindAttribute(gl, L.aGround, w.ground, 1);
       bindAttribute(gl, L.aBar, w.bar, 1);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, w.idx);
-      gl.drawElements(gl.TRIANGLES, w.count, gl.UNSIGNED_INT, 0);
+      for (const [start, count] of w === course.water ? ranges : [[0, w.count]]) gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, start * 4);
+      stats.calls += w === course.water ? ranges.length : 1;
     }
     resetAttributes();
   }

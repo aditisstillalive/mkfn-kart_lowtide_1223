@@ -1,6 +1,5 @@
-// The sea: a sheet on the terrain grid carrying each vertex's ground height and sandbar id (the
-// water shader turns those into depth, foam and breakers at the current tide), plus a wide skirt of
-// open sea around the course.
+// The sea: a sheet on the terrain grid carrying ground height and sandbar id per vertex (the shader
+// makes depth, foam and breakers from them), plus a skirt of open sea.
 
 import { gridSize, GRID_STEP } from './terrainMesh.js';
 

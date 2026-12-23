@@ -1,7 +1,5 @@
-// The scenery of a course, merged into one static mesh: marram grass and palms on the dunes, the
-// course's boats, posts, flags and lighthouse, a pier off the start, a wreck on the flats, a crowd
-// beside the start straight and the start arch over the line. Placed from the course's own data
-// with a seeded random, so it is the same every visit.
+// Course scenery merged into one seeded mesh: grass and palms on dunes, boats, posts, flags, the
+// lighthouse, a pier, a wreck, a crowd on a stand by the start, and the start arch.
 
 import { newMesh, appendMesh, addBox, addCone, pushQuad, pushTri } from './glKit.js';
 import { HEIGHT_SCALE } from './terrainMesh.js';
@@ -100,7 +98,7 @@ function spectator(rng) {
   return m;
 }
 
-// Pillars either side of the line and a banner beam; the lamps on top of it are drawn live.
+// Pillars and a banner beam over the line; its lamps are drawn live.
 function startArchFrame(geo) {
   const hw = geo.halfWidth + 14;
   const m = newMesh(), y0 = geo.roadH[0] * HEIGHT_SCALE;
@@ -117,7 +115,7 @@ function startArchFrame(geo) {
   return m;
 }
 
-// Where the five start lamps sit on top of the beam, in world space.
+// The five start lamps on the beam, in world space.
 export function startLightSpots(geo) {
   const y = geo.roadH[0] * HEIGHT_SCALE + 92;
   return [-2, -1, 0, 1, 2].map((i) => ({ x: geo.x[0] - geo.ty[0] * i * 26, y, z: geo.y[0] + geo.tx[0] * i * 26, yaw: -Math.atan2(geo.ty[0], geo.tx[0]) }));
@@ -141,28 +139,35 @@ export function buildPropsMesh(world) {
     if (p.kind === 'boat') appendMesh(out, boat(rng.pick([[0.2, 0.45, 0.8], [0.85, 0.3, 0.2], [0.15, 0.6, 0.5]])), p.x, Math.max(y, 0.5 * HEIGHT_SCALE) - 2, p.y, -(p.a || 0), 1.3);
     if (p.kind === 'post') appendMesh(out, post(), p.x, y, p.y);
     if (p.kind === 'flag') appendMesh(out, flag(), p.x, y, p.y);
-    if (p.kind === 'lighthouse') appendMesh(out, lighthouse(), p.x, y - 2, p.y);
+    if (p.kind === 'lighthouse') appendMesh(out, lighthouse(), p.x, y - 2, p.y, 0, 0.85);
   }
   // The crowd and pier stand on the far side of the start straight, so they never hide the road.
   const away = -Math.sign(geo.tx[0]) || 1;
+  // A tiered wooden stand: one plank step per row, on posts down to the sand or the sea floor.
   for (let i = -26; i < 14; i++) {
-    const j = (i + geo.n) % geo.n;
+    if (Math.abs(i) < 3) continue; // gap for the arch pillar
+    const j = (i + geo.n) % geo.n, face = -Math.atan2(-geo.tx[j] * away, geo.ty[j] * away);
+    const base = geo.roadH[j] * HEIGHT_SCALE - 2;
     for (let row = 0; row < 3; row++) {
-      if (rng.next() < 0.25) continue;
       const off = away * (geo.halfWidth + 26 + row * 11);
-      const x = geo.x[j] - geo.ty[j] * off + rng.range(-2, 2), z = geo.y[j] + geo.tx[j] * off;
-      if (Math.abs(i) < 3) continue; // gap for the arch pillar
-      appendMesh(out, spectator(rng), x, Math.max(ground(x, z), geo.roadH[j] * HEIGHT_SCALE - 4) + row * 3, z, -Math.atan2(-geo.tx[j] * away, geo.ty[j] * away));
+      const x = geo.x[j] - geo.ty[j] * off, z = geo.y[j] + geo.tx[j] * off, deck = base + row * 6;
+      const step = newMesh(), drop = deck - Math.min(ground(x, z), base) + 4;
+      addBox(step, 0, -1.5, 0, 11, 3, 10, row % 2 ? WOOD : DARK_WOOD);
+      if (i % 4 === 0) addBox(step, 0, -drop / 2, 0, 2.5, drop, 2.5, DARK_WOOD);
+      appendMesh(out, step, x, deck, z, face);
+      if (rng.next() < 0.25) continue;
+      appendMesh(out, spectator(rng), x + rng.range(-2, 2), deck, z, face);
     }
   }
+  // The pier runs from the road's edge out over the water.
   const pj = Math.floor(geo.n * 0.05);
-  for (let k = 0; k < 16; k++) {
-    const off = away * (geo.halfWidth + 120 + k * 14);
+  for (let k = 0; k < 22; k++) {
+    const off = away * (geo.halfWidth + 16 + k * 14);
     const x = geo.x[pj] - geo.ty[pj] * off, z = geo.y[pj] + geo.tx[pj] * off;
     const plank = newMesh();
     addBox(plank, 0, 0, 0, 30, 2, 13, k % 2 ? WOOD : DARK_WOOD);
     for (const s of [-1, 1]) addBox(plank, 0, -30, s * 13, 3, 60, 3, DARK_WOOD);
-    appendMesh(out, plank, x, 0.86 * HEIGHT_SCALE, z, -Math.atan2(geo.tx[pj] * away, -geo.ty[pj] * away));
+    appendMesh(out, plank, x, Math.max(0.86 * HEIGHT_SCALE, Math.min(ground(x, z), geo.roadH[pj] * HEIGHT_SCALE) + 1), z, -Math.atan2(geo.tx[pj] * away, -geo.ty[pj] * away));
   }
   // The wreck: the lowest open flat well away from the road.
   let best = null;

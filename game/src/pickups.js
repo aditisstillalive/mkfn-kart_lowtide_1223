@@ -12,7 +12,7 @@ export function placePickups(geo) {
     const nx = -s.ty, ny = s.tx;
     for (let lane = -2; lane <= 2; lane++) {
       if (lane === 0) continue;
-      const off = lane * geo.halfWidth * 0.3;
+      const off = lane * geo.halfWidth * 0.36;
       list.push({ x: s.x + nx * off, y: s.y + ny * off, respawn: 0, phase: lane });
     }
   }
@@ -21,7 +21,7 @@ export function placePickups(geo) {
     const [ax, ay] = bar.path[Math.floor(bar.path.length / 2)], [bx, by] = bar.path[bar.path.length - 1];
     const mx = ax + (bx - ax) * 0.75, my = ay + (by - ay) * 0.75;
     const len = Math.hypot(bx - ax, by - ay) || 1, nx = -(by - ay) / len, ny = (bx - ax) / len;
-    for (const side of [-1, 0, 1]) list.push({ x: mx + nx * side * bar.radius * 0.32, y: my + ny * side * bar.radius * 0.32, respawn: 0, phase: side * 2 });
+    for (const side of [-1, 0, 1]) list.push({ x: mx + nx * side * bar.radius * 0.4, y: my + ny * side * bar.radius * 0.4, respawn: 0, phase: side * 2 });
   }
   return list;
 }

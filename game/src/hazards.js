@@ -1,6 +1,5 @@
-// Item effects loose in the world: kelp slicks, lobbed anchors (with a landing ring telegraphed
-// for their whole flight), and gulls that mark their target with a shrinking shadow before diving.
-// Every hit goes through spinOut, so a kart spins exactly once per hit.
+// Item effects in the world: kelp slicks, anchors with a landing ring for their whole flight, and
+// gulls that mark their target before diving. Every hit spins a kart exactly once.
 
 import { spinOut } from './kart.js';
 import { KART } from './config.js';
@@ -9,7 +8,7 @@ export function spawnKelp(world, kart) {
   const back = 34;
   world.hazards.push({
     kind: 'kelp', x: kart.x - Math.cos(kart.heading) * back, y: kart.y - Math.sin(kart.heading) * back,
-    r: 24, ttl: 28, arm: 0.35, owner: kart, rot: world.time,
+    r: 24, ttl: 28, arm: 0.35, owner: kart,
   });
 }
 
@@ -47,10 +46,8 @@ export function updateHazards(world, dt) {
         const p = Math.min(1, h.t / h.flight);
         h.x = h.x0 + (h.tx - h.x0) * p;
         h.y = h.y0 + (h.ty - h.y0) * p;
-        h.z = Math.sin(p * Math.PI) * 120;
         if (p >= 1) {
           h.landed = true;
-          h.z = 0;
           world.events.push({ kind: 'splash', x: h.x, y: h.y, r: h.r });
           for (const k of world.karts) if (touches(h, k, h.r) && spinOut(k)) hitEvent(world, k, h);
           h.r = 16;
@@ -68,8 +65,7 @@ export function updateHazards(world, dt) {
         if (spinOut(h.target)) hitEvent(world, h.target, h);
         world.events.push({ kind: 'splash', x: h.x, y: h.y, r: 30 });
       }
-      if (h.t > h.warn + 0.6) h.ttl = 0;
-      else h.ttl = 1;
+      h.ttl = h.t > h.warn + 0.6 ? 0 : 1;
     }
   }
   world.hazards = world.hazards.filter((h) => h.ttl > 0);

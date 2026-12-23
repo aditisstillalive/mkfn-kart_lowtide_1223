@@ -1,12 +1,12 @@
-// Low-poly karts, one body shape per driver so they read apart by silhouette as well as colour:
-// MARLOW's wedge racer, SUNNY's roll-cage buggy, PIP's bubble, CORAL's finned tub, JUNO's jet and
-// TAMSIN's truck. Each has a driver with a helmet and one personal detail. Model axes: x forward,
-// y up, z to the right; about the size of the simulation's 30 x 19 kart.
+// Low-poly karts, one body shape and driver detail per racer so they read apart by silhouette as
+// well as colour. Axes: x forward, y up, z right; sized to the 30 x 19 simulation kart.
 
 import { hexToRgb } from './math3d.js';
 import { newMesh, addBox, addCone, pushQuad } from './glKit.js';
 
 const TYRE = [0.1, 0.1, 0.12], HUB = [0.78, 0.78, 0.8];
+// A box and its mirror image across the kart's centre line.
+const pair = (m, x, y, z, sx, sy, sz, c) => { addBox(m, x, y, -z, sx, sy, sz, c); addBox(m, x, y, z, sx, sy, sz, c); };
 
 // An octagonal wheel standing on the ground, axle along z.
 function wheel(m, x, z, r, w) {
@@ -22,13 +22,12 @@ function wheel(m, x, z, r, w) {
 
 function driver(m, x, y, suit, helmet, detail) {
   addBox(m, x, y + 3.5, 0, 6, 7, 8, suit);
-  addBox(m, x + 3, y + 5, -4.5, 6, 2, 2, suit);
-  addBox(m, x + 3, y + 5, 4.5, 6, 2, 2, suit);
+  pair(m, x + 3, y + 5, 4.5, 6, 2, 2, suit);
   addBox(m, x, y + 10, 0, 7.5, 7, 7.5, helmet);
   addBox(m, x + 3.2, y + 10.4, 0, 1.6, 3, 6.4, [0.08, 0.1, 0.14]);
   if (detail === 'stripe') addBox(m, x, y + 13.7, 0, 7.8, 0.8, 2, suit);
   if (detail === 'antenna') { addBox(m, x - 2, y + 17, 2, 0.8, 8, 0.8, [0.2, 0.2, 0.2]); addBox(m, x - 2, y + 21, 2, 2.4, 2.4, 2.4, [1, 0.9, 0.2]); }
-  if (detail === 'ears') { addBox(m, x - 1, y + 15, -3, 2, 4, 1.5, suit); addBox(m, x - 1, y + 15, 3, 2, 4, 1.5, suit); }
+  if (detail === 'ears') pair(m, x - 1, y + 15, 3, 2, 4, 1.5, suit);
   if (detail === 'scarf') addBox(m, x - 7, y + 7, 2, 10, 1.4, 3, [1, 1, 1]);
   if (detail === 'mohawk') addBox(m, x - 0.5, y + 14.5, 0, 6, 2.4, 1.4, [1, 0.35, 0.1]);
   if (detail === 'goggles') addBox(m, x + 1, y + 13.6, 0, 3, 1.6, 7.8, [0.3, 0.9, 1]);
@@ -39,18 +38,17 @@ const SHAPES = {
   marlow(m, body, trim, dark) {
     addBox(m, 0, 4, 0, 24, 3.5, 14, body);
     addBox(m, 13, 3.5, 0, 10, 2.5, 8, body);
-    addBox(m, 2, 5, -8.5, 14, 4, 3, dark);
-    addBox(m, 2, 5, 8.5, 14, 4, 3, dark);
+    pair(m, 2, 5, 8.5, 14, 4, 3, dark);
     addBox(m, -14, 12, 0, 4, 1.5, 20, trim);
-    addBox(m, -13, 8, -7, 1.5, 7, 1.5, dark);
-    addBox(m, -13, 8, 7, 1.5, 7, 1.5, dark);
+    pair(m, -13, 8, 7, 1.5, 7, 1.5, dark);
     return { wheels: [[-9, 10.5, 4.5], [9, 10, 4]], seat: -3, seatY: 5, detail: 'stripe' };
   },
   // Short tub on big wheels inside a roll cage.
   sunny(m, body, trim, dark) {
     addBox(m, 0, 7, 0, 20, 5, 13, body);
     addBox(m, 11, 6, 0, 4, 3, 15, dark);
-    for (const z of [-6, 6]) { addBox(m, -6, 15, z, 1.4, 14, 1.4, trim); addBox(m, 4, 13, z, 1.4, 10, 1.4, trim); }
+    pair(m, -6, 15, 6, 1.4, 14, 1.4, trim);
+    pair(m, 4, 13, 6, 1.4, 10, 1.4, trim);
     addBox(m, -1, 22, 0, 12, 1.4, 13.4, trim);
     return { wheels: [[-8, 11, 6.5], [8, 11, 6]], seat: -2, seatY: 9, detail: 'goggles' };
   },
@@ -65,8 +63,7 @@ const SHAPES = {
   coral(m, body, trim, dark) {
     addBox(m, 0, 6, 0, 22, 6, 15, body);
     addBox(m, 0, 9.2, 0, 18, 0.8, 11, dark);
-    addBox(m, -11, 13, -5, 6, 8, 1.4, trim);
-    addBox(m, -11, 13, 5, 6, 8, 1.4, trim);
+    pair(m, -11, 13, 5, 6, 8, 1.4, trim);
     addBox(m, 12, 5, 0, 4, 4, 13, trim);
     return { wheels: [[-8, 10, 4.5], [8, 10, 4.5]], seat: -2, seatY: 8, detail: 'ears' };
   },
@@ -75,8 +72,7 @@ const SHAPES = {
     addBox(m, -2, 4.5, 0, 22, 4, 12, body);
     addBox(m, 14, 4, 0, 12, 3, 6, body);
     addBox(m, 21, 3.8, 0, 4, 2, 3, trim);
-    addBox(m, -14, 11, -4.5, 6, 10, 1.2, trim);
-    addBox(m, -14, 11, 4.5, 6, 10, 1.2, trim);
+    pair(m, -14, 11, 4.5, 6, 10, 1.2, trim);
     addCone(m, -15, 0, 0, 0.1, 3.5, 3.5, 8, dark);
     addBox(m, -15, 5, 0, 4, 5, 5, dark);
     return { wheels: [[-9, 10, 4], [10, 8.5, 3.5]], seat: -3, seatY: 6, detail: 'mohawk' };
@@ -86,8 +82,7 @@ const SHAPES = {
     addBox(m, 0, 8, 0, 26, 8, 16, body);
     addBox(m, 14, 6, 0, 2, 6, 17, dark);
     addBox(m, -9, 14, 0, 8, 4, 15, body);
-    addBox(m, 6, 12.6, -5, 3, 1.4, 3, [1, 0.95, 0.5]);
-    addBox(m, 6, 12.6, 5, 3, 1.4, 3, [1, 0.95, 0.5]);
+    pair(m, 6, 12.6, 5, 3, 1.4, 3, [1, 0.95, 0.5]);
     return { wheels: [[-9, 11, 5.5], [9, 11, 5.5]], seat: 0, seatY: 12, detail: 'scarf' };
   },
 };

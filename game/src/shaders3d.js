@@ -1,7 +1,5 @@
-// GLSL for the tilted view. SOLID lights vertex-coloured meshes by the sun and fades them into
-// haze with distance. WATER is a sheet at the tide level over the terrain grid: its depth is worked
-// out per pixel from each vertex's ground height, so bars emerge and drown as the level moves, the
-// shore gets a swash line and a drowned bar breaks white. POINTS draws particles as soft discs.
+// GLSL: SOLID (sunlit vertex colours, distance haze), WATER (depth per pixel from ground height vs
+// the tide level: swash foam, breakers on drowned bars) and POINTS (soft particle discs).
 
 export const SOLID_VS = `
 attribute vec3 aPos; attribute vec3 aNrm; attribute vec4 aCol;

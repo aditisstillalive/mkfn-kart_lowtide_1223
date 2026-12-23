@@ -45,7 +45,6 @@ export function projectFinish(world, k) {
 export function createRace({ trackIndex = 0, playerKart = 0, seed = 1, allAi = false }) {
   const { geo, field } = courseFor(trackIndex);
   const rng = makeRng(seed);
-  // The player starts at the back of the grid: the comeback is the race.
   const order = ROSTER.map((_, i) => i).filter((i) => i !== playerKart);
   order.push(playerKart);
   const karts = order.map((rosterIdx, slot) => {
@@ -100,7 +99,7 @@ function updateProgress(world, kart) {
     if (!kart.barsSeen.has(key)) { kart.barsSeen.add(key); kart.shortcutsTaken++; }
   }
   const lapAfter = Math.floor(kart.total / geo.length);
-  // Only a new highest lap counts: backing over the line and crossing it again logs nothing.
+  // Only a new highest lap counts.
   if (lapAfter > (kart.bestLapReached ?? 0) && !kart.finished && (kart.gate ?? 0) >= gates.length) {
     kart.bestLapReached = lapAfter;
     kart.gate = 0;
@@ -163,7 +162,6 @@ export function stepRace(world, playerIntent, dt) {
   if (world.phase === 'finishing' && (world.raceTime - world.finishTime > RACE.finishCoolDown || world.karts.every((k) => k.finished))) {
     world.phase = 'results';
   }
-  // While the results are open, a kart still out is timed no sooner than the clock or the kart ahead.
   if (world.phase === 'results') {
     let prev = 0;
     for (const k of [...world.karts].sort((a, b) => a.place - b.place)) {

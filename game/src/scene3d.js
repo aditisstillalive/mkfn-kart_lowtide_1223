@@ -17,7 +17,6 @@ import { PALETTES } from './config.js';
 import { heightAt } from './heightfield.js';
 import { sandbarOpen } from './tide.js';
 
-// Karts drawn larger than their 30-unit body so drivers read at play distance.
 export const KART_DRAW_SCALE = 1.7;
 const KS = KART_DRAW_SCALE;
 
@@ -140,7 +139,12 @@ export function createScene3d(canvas) {
 
     world.geo.sandbars.forEach((bar, i) => {
       const mesh = sandbarOpen(bar, world.tide) ? P.poleOpen : P.poleShut;
-      for (const [x, y, z] of course.poles[i]) draw(mesh, placeModel(x, y, z, 0.5));
+      const me = world.player, ex = me.x - eye[0], ez = me.y - eye[2], el = ex * ex + ez * ez;
+      for (const [x, y, z] of course.poles[i]) {
+        const t = ((x - eye[0]) * ex + (z - eye[2]) * ez) / el; // no post before the player
+        if (t > 0 && t < 1 && Math.hypot(eye[0] + ex * t - x, eye[2] + ez * t - z) < 26) continue;
+        draw(mesh, placeModel(x, y, z, 0.5));
+      }
       if (mesh === P.poleOpen) for (const [x, y, z, yaw] of course.poles[i].arrows) draw(P.chevron, placeModel(x, y, z, yaw, 1.6));
     });
     const lit = world.phase === 'countdown' ? Math.min(5, Math.floor((3 - world.countdown) / 0.6) + 1) : 0;
@@ -166,7 +170,7 @@ export function createScene3d(canvas) {
     for (const k of world.karts) {
       const yaw = -(k.heading + (k.drift.active ? k.drift.dir * 0.34 : 0));
       const roll = k.drift.active ? k.drift.dir * 0.1 : 0;
-      const y = standY(world, k.x, k.y) + (k.drift.hop > 0 ? 5 : 0);
+      const y = Math.max(...[[0, 0], [24, 24], [24, -24], [-24, 24], [-24, -24]].map(([a, b]) => standY(world, k.x + a, k.y + b))) + (k.drift.hop > 0 ? 5 : 0);
       const flash = k.immuneT > 0 && Math.floor(world.time * 16) % 2 ? [1, 1, 1, 0.5] : undefined;
       draw(kartMesh(k.spec), placeModel(k.x, y, k.y, yaw, KS, KS, KS, roll), { tint: flash });
     }

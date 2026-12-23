@@ -44,8 +44,7 @@ function pickShortcut(kart, world) {
     const key = `${bar.name}:${Math.floor(kart.total / geo.length)}`;
     if (kart.ai.decided.has(key)) continue;
     kart.ai.decided.add(key);
-    // Margin grows with caution: timid drivers want the bar well clear of the water.
-    const margin = 0.02 + (1 - kart.ai.nerve) * 0.08;
+      const margin = 0.02 + (1 - kart.ai.nerve) * 0.08;
     if (!sandbarOpenAt({ crest: bar.crest - margin }, world.tide.level)) continue;
     if (kart.ai.rng.next() > 0.35 + kart.ai.nerve * 0.6) continue;
     return { bar, step: 0 };
@@ -59,7 +58,6 @@ export function aiIntent(kart, world, dt) {
 
   if (!ai.shortcut) ai.shortcut = pickShortcut(kart, world);
 
-  // Drop a shortcut the tide drowns before we reach it, or one a hit knocks us past.
   if (ai.shortcut) {
     const bar = ai.shortcut.bar;
     const pastExit = (kart.sampleIdx - bar.exitIdx + geo.n) % geo.n;

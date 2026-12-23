@@ -4,6 +4,7 @@
 
 import { WORLD_W, WORLD_H } from './tracks.js';
 import { fbm } from './rng.js';
+import { sandbarOpenAt } from './tide.js';
 
 export const PALETTES = {
   morning: { sand: [236, 214, 166], dune: [150, 172, 96], shallow: [104, 222, 214], deep: [14, 92, 128], wet: [96, 74, 44], road: '#8c7f6c', roadEdge: '#5e5444', sky: '#bfefff' },
@@ -36,12 +37,10 @@ export function createTerrainLayers(world) {
       const n = fbm(x / 60, y / 60, 9, 2);
       grain[k] = n;
       let base = pal.sand;
-      if (field.dune[k]) {
-        const t = Math.min(1, (H[k] - 1.0) / 0.15) * (0.6 + 0.4 * n);
-        base = base.map((v, i) => v + (pal.dune[i] - v) * t);
-      } else if (H[k] < 0.32) {
-        base = base.map((v) => v * 0.78);
-      }
+      // Dune grass blends in by height, so island edges stay soft when scaled up.
+      const tDune = Math.max(0, Math.min(1, (H[k] - 0.95) / 0.2)) * (0.6 + 0.4 * n);
+      if (tDune > 0) base = base.map((v, i) => v + (pal.dune[i] - v) * tDune);
+      else if (H[k] < 0.32) base = base.map((v) => v * 0.78);
       const f = shade * ripple * (0.93 + 0.12 * n);
       img.data[k * 4] = Math.min(255, base[0] * f);
       img.data[k * 4 + 1] = Math.min(255, base[1] * f);
@@ -50,22 +49,82 @@ export function createTerrainLayers(world) {
     }
   }
   g.putImageData(img, 0, 0);
-  const water = makeCanvas(field.w, field.h);
+  // The water is baked at twice the heightfield's resolution from bilinear heights, so the
+  // shoreline is smooth while physics keeps its 4-unit grid.
+  const hi = WATER_UPSAMPLE;
+  const hiW = field.w * hi, hiH = field.h * hi;
+  // One soft weight map per sandbar (blurred so its drowned tint fades out, never stops on a line).
+  const barWeightsHi = world.geo.sandbars.map((_, id) => {
+    const m = new Float32Array(field.w * field.h);
+    for (let k = 0; k < m.length; k++) m[k] = field.bar[k] === id + 1 ? 1 : 0;
+    return upsample(boxBlur(boxBlur(m, field.w, field.h, 3), field.w, field.h, 3), field.w, field.h, hi);
+  });
+  const water = makeCanvas(hiW, hiH);
   const marks = makeCanvas(WORLD_W / 2, WORLD_H / 2);
-  return { ground, water, waterImg: water.getContext('2d').createImageData(field.w, field.h), grain, marks, pal, bakedLevel: -1 };
+  return {
+    ground, water, waterImg: water.getContext('2d').createImageData(hiW, hiH), marks, pal, bakedLevel: -1,
+    hiW, hiH,
+    heightHi: upsample(H, field.w, field.h, hi),
+    grainHi: upsample(grain, field.w, field.h, hi),
+    barWeightsHi,
+  };
+}
+
+const WATER_UPSAMPLE = 2;
+
+function upsample(src, w, h, f) {
+  const out = new Float32Array(w * f * h * f);
+  for (let y = 0; y < h * f; y++) {
+    const fy = Math.min(h - 1.001, y / f), iy = Math.floor(fy), ty = fy - iy;
+    for (let x = 0; x < w * f; x++) {
+      const fx = Math.min(w - 1.001, x / f), ix = Math.floor(fx), tx = fx - ix;
+      const k = iy * w + ix;
+      const a = src[k] + (src[k + 1] - src[k]) * tx;
+      const b = src[k + w] + (src[k + w + 1] - src[k + w]) * tx;
+      out[y * w * f + x] = a + (b - a) * ty;
+    }
+  }
+  return out;
+}
+
+function boxBlur(src, w, h, r) {
+  const tmp = new Float32Array(src.length), out = new Float32Array(src.length);
+  const n = 2 * r + 1;
+  for (let y = 0; y < h; y++) {
+    let acc = 0;
+    for (let x = -r; x <= r; x++) acc += src[y * w + Math.max(0, Math.min(w - 1, x))];
+    for (let x = 0; x < w; x++) {
+      tmp[y * w + x] = acc / n;
+      acc += src[y * w + Math.min(w - 1, x + r + 1)] - src[y * w + Math.max(0, x - r)];
+    }
+  }
+  for (let x = 0; x < w; x++) {
+    let acc = 0;
+    for (let y = -r; y <= r; y++) acc += tmp[Math.max(0, Math.min(h - 1, y)) * w + x];
+    for (let y = 0; y < h; y++) {
+      out[y * w + x] = acc / n;
+      acc += tmp[Math.min(h - 1, y + r + 1) * w + x] - tmp[Math.max(0, y - r) * w + x];
+    }
+  }
+  return out;
 }
 
 export function bakeWater(layers, world) {
   const { field } = world;
   const level = world.tide.level;
-  if (Math.abs(level - layers.bakedLevel) < 0.002) return;
+  // Re-bake in steps while the tide moves, and once more exactly when it settles.
+  const change = Math.abs(level - layers.bakedLevel);
+  if (change < 0.0005 || (change < 0.004 && world.tide.t < 1)) return;
   layers.bakedLevel = level;
   // The strandline: a band of washed-up weed where the highest tide so far reached.
   const mark = world.tide.highMark ?? level;
   const showMark = mark - level > 0.05;
-  const pal = layers.pal, d = layers.waterImg.data, H = field.height, grain = layers.grain;
+  const pal = layers.pal, d = layers.waterImg.data, H = layers.heightHi, grain = layers.grainHi;
+  const drowned = world.geo.sandbars.map((b) => !sandbarOpenAt(b, level));
   for (let k = 0; k < H.length; k++) {
-    const depth = level - H[k];
+    let depth = level - H[k];
+    // A drowned bar reads as the deep channel it drives like.
+    if (depth > 0) for (let b = 0; b < drowned.length; b++) if (drowned[b]) depth += 0.2 * layers.barWeightsHi[b][k];
     const o = k * 4;
     if (depth > 0) {
       const t = Math.min(1, depth / 0.34);

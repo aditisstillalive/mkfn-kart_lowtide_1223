@@ -130,7 +130,10 @@ export function drawResults(ctx, world) {
     ctx.fillStyle = k.spec.color;
     ctx.beginPath(); ctx.roundRect(cols[1], ry + 10, 34, 20, 5); ctx.fill();
     label(ctx, k.isPlayer ? `${k.spec.name} (YOU)` : k.spec.name, cols[1] + 46, ry + 27, 18, '#fff');
-    label(ctx, k.finished ? formatTime(k.finishTime) : 'racing…', cols[2], ry + 27, 17, '#fff', 'left', 700);
+    // Still racing: live gap to the winner, and which lap they are on.
+    const lapNow = Math.min(world.laps, Math.max(1, Math.floor(k.total / world.geo.length) + 1));
+    const gap = `+${Math.max(0, (list[0].total - k.total) / 400).toFixed(1)}s · L${lapNow}`;
+    label(ctx, k.finished ? formatTime(k.finishTime) : gap, cols[2], ry + 27, 17, k.finished ? '#fff' : '#ffd9a0', 'left', 700);
     label(ctx, k.lapTimes.length ? formatTime(Math.min(...k.lapTimes)) : '--', cols[3], ry + 27, 17, '#bff6ff', 'left', 700);
     label(ctx, `${k.shortcutsTaken || 0}`, cols[4], ry + 27, 17, '#2ee06a', 'left', 800);
     label(ctx, `${k.hits}`, cols[5], ry + 27, 17, '#ffb0a8', 'left', 800);

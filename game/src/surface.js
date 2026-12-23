@@ -3,6 +3,7 @@
 
 import { SURFACES } from './config.js';
 import { heightAt, cellAt } from './heightfield.js';
+import { sandbarOpenAt } from './tide.js';
 
 export function surfaceKindAt(world, x, y) {
   const field = world.field;
@@ -10,6 +11,14 @@ export function surfaceKindAt(world, x, y) {
   const h = heightAt(field, x, y);
   const water = world.tide.level;
   const depth = water - h;
+  // A sandbar crest obeys the same rule the HUD shows: OPEN is hard sand, DROWNED is deep water
+  // (the channel over a drowned bar runs fast and deep, so it is never a profitable cut).
+  const barId = field.bar[k];
+  if (barId) {
+    const bar = world.geo.sandbars[barId - 1];
+    if (sandbarOpenAt(bar, water)) return depth > 0 ? 'shallow' : h > bar.crest - 0.03 ? 'hard' : 'wet';
+    return depth > 0 ? 'deep' : 'wet';
+  }
   if (depth > 0.13) return 'deep';
   if (depth > 0) return 'shallow';
   if (field.dune[k]) return 'dune';
@@ -17,7 +26,6 @@ export function surfaceKindAt(world, x, y) {
   const hw = world.geo.halfWidth;
   if (rd <= hw - 9) return 'road';
   if (rd <= hw + 2) return 'kerb';
-  if (field.bar[k] && -depth > 0.05) return 'hard';
   if (-depth < 0.07) return 'wet';
   return 'soft';
 }

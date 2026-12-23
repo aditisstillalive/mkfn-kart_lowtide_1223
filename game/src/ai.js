@@ -33,7 +33,8 @@ function pickShortcut(kart, world) {
     if (!sandbarOpenAt({ crest: bar.crest - margin }, world.tide.level)) continue;
     if (kart.ai.forceShortcut === false) continue;
     if (kart.ai.forceShortcut !== true && kart.ai.rng.next() > 0.35 + kart.ai.nerve * 0.6) continue;
-    return { bar, step: 1 };
+    // Ride the road to the bar mouth, then swing onto the crest: the turn-in is where you drift.
+    return { bar, step: 0 };
   }
   return null;
 }
@@ -52,7 +53,10 @@ export function aiIntent(kart, world, dt) {
     const path = ai.shortcut.bar.path;
     const p = path[ai.shortcut.step];
     tx = p[0]; ty = p[1];
-    if (Math.hypot(tx - kart.x, ty - kart.y) < 70) {
+    // Arrived, or already past it (the next point is nearer along the way): move on.
+    const next = path[ai.shortcut.step + 1];
+    const passed = next && (tx - kart.x) * (next[0] - tx) + (ty - kart.y) * (next[1] - ty) < 0;
+    if (Math.hypot(tx - kart.x, ty - kart.y) < 110 || passed) {
       ai.shortcut.step++;
       if (ai.shortcut.step >= path.length) ai.shortcut = null;
     }
@@ -70,8 +74,10 @@ export function aiIntent(kart, world, dt) {
   intent.steer = Math.max(-1, Math.min(1, diff * 2.6));
 
   // Drift through bends that need more than a gentle steer; let go once lined up.
-  if (kart.drift.active) intent.drift = Math.abs(diff) > 0.1 && Math.sign(diff) === kart.drift.dir;
-  else intent.drift = Math.abs(diff) > 0.38 && kart.speed > 240;
+  // Never start one onto a point too close to reach, and cash a full charge rather than circle.
+  const targetDist = Math.hypot(tx - kart.x, ty - kart.y);
+  if (kart.drift.active) intent.drift = Math.abs(diff) > 0.1 && Math.sign(diff) === kart.drift.dir && kart.drift.tier < 3;
+  else intent.drift = Math.abs(diff) > 0.38 && kart.speed > 240 && targetDist > 150;
   if (Math.abs(diff) > 1.25 && kart.speed > 220) { intent.brake = 1; intent.throttle = 0; }
 
   // Unstick: back up and turn away if pinned.
@@ -83,7 +89,8 @@ export function aiIntent(kart, world, dt) {
     if (ai.stuckT > 1.2) { ai.reverseT = 0.8; ai.stuckT = 0; }
   } else ai.stuckT = 0;
 
-  if (kart.item && kart.rouletteT <= 0) {
+  // Some drivers save their item for the right moment.
+  if (kart.item && kart.rouletteT <= 0 && !ai.holdItems) {
     ai.holdItem += dt;
     if (ai.holdItem > 0.6 + ai.nerve * 1.6) { intent.fire = true; ai.holdItem = 0; }
   }

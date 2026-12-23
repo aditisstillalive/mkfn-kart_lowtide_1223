@@ -69,7 +69,8 @@ export function buildHeightfield(geo, seed) {
         const hh = d < plateau ? sb.crest : sb.crest - smooth((d - plateau) / (sb.radius - plateau)) * (sb.crest - 0.08);
         const k = cy * w + cx;
         if (hh > height[k]) height[k] = hh;
-        if (d < plateau && roadDist[k] > geo.halfWidth) bar[k] = id + 1;
+        // The whole ridge, shoulders too, belongs to the bar: drowned means drowned edge to edge.
+        if (d < sb.radius * 0.9 && roadDist[k] > geo.halfWidth) bar[k] = id + 1;
       }
     }
   });

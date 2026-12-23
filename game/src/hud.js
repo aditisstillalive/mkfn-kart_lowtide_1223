@@ -105,7 +105,7 @@ function drawItemSlot(ctx, p, time) {
 function drawDriftMeter(ctx, p) {
   const x = 148, y = VIEW_H - 92, w = 300, h = 76;
   panel(ctx, x, y, w, h);
-  const max = DRIFT.tiers[2].at * 1.08;
+  const max = DRIFT.tiers[2].at * 1.32;
   const charge = p.drift.active ? p.drift.charge : 0;
   text(ctx, p.boostT > 0 ? 'BOOST!' : p.drift.active ? 'DRIFT CHARGE' : 'DRIFT [SPACE]', x + 12, y + 22, 14, p.boostT > 0 ? '#ffb13b' : '#fff', 900);
   const bx = x + 12, by = y + 32, bw = w - 24, bh = 16;
@@ -204,14 +204,17 @@ function drawTideGauge(ctx, world) {
   const marks = world.geo.sandbars.map((b) => ({ name: b.name, at: b.crest - 0.04, open: sandbarOpenAt(b, tide.level) }));
   for (const f of world.track.fords) marks.push({ name: 'ROAD FORD', at: f.height, open: tide.level < f.height, ford: true });
   marks.sort((a, b) => b.at - a.at);
-  marks.forEach((m, i) => {
+  // Labels stack top to bottom at least 30 px apart, each tied to its line by a leader.
+  let nextFree = ty + 14;
+  marks.forEach((m) => {
     const yy = toY(m.at);
+    const ly = Math.min(ty + th - 16, Math.max(nextFree, yy + 4));
+    nextFree = ly + 30;
     ctx.strokeStyle = m.open ? '#2ee06a' : '#ff3b30';
     ctx.lineWidth = 2;
     ctx.setLineDash([5, 3]);
-    ctx.beginPath(); ctx.moveTo(tx, yy); ctx.lineTo(tx + tw + 34, yy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(tx, yy); ctx.lineTo(tx + tw + 22, yy); ctx.lineTo(tx + tw + 34, ly - 4); ctx.stroke();
     ctx.setLineDash([]);
-    const ly = Math.max(ty + 18, Math.min(ty + th - 4, yy + 4 + (i % 2) * 0));
     text(ctx, m.name, tx + tw + 38, ly, 11, '#ffffff', 900);
     const state = m.ford ? (m.open ? 'DRY' : 'FLOODED') : m.open ? 'OPEN' : 'DROWNED';
     text(ctx, state, tx + tw + 38, ly + 13, 10, m.open ? '#2ee06a' : '#ff6b60', 900);
@@ -259,9 +262,9 @@ function drawCountdown(ctx, world) {
   const f = world.countdown - Math.floor(world.countdown);
   ctx.save();
   ctx.globalAlpha = 0.5 + f * 0.5;
-  text(ctx, `${n}`, VIEW_W / 2 - 70, 250, 120 + f * 40, '#ffd60a', 900, 'center');
+  text(ctx, `${n}`, VIEW_W / 2 - 15, 240, 110 + f * 40, '#ffd60a', 900, 'center');
   ctx.restore();
-  text(ctx, 'HOLD ↑ TO REV · DRIFT WITH SPACE · ITEMS WITH X', VIEW_W / 2 - 70, 290, 16, '#ffffff', 800, 'center');
+  text(ctx, 'HOLD ↑ TO REV · DRIFT WITH SPACE · ITEMS WITH X', VIEW_W / 2 - 15, 94, 15, '#ffffff', 800, 'center');
 }
 
 function drawFinishFlash(ctx, world) {

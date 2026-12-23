@@ -109,7 +109,8 @@ export function drawSandbarMarkers(ctx, world, zoom) {
     const mid = bar.path[Math.floor(bar.path.length / 2)];
     const s = 1 / zoom;
     ctx.save();
-    ctx.translate(mid[0], mid[1] - bar.radius - 24);
+    // Hung below the bar, clear of the name tags that ride above karts crossing it.
+    ctx.translate(mid[0], mid[1] + bar.radius + 26);
     ctx.scale(s * 1.35, s * 1.35);
     ctx.font = '900 15px system-ui, sans-serif';
     const label = `${bar.name} · ${open ? 'OPEN' : 'DROWNED'}`;

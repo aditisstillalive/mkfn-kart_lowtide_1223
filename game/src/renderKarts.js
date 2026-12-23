@@ -79,15 +79,50 @@ export function drawKart(ctx, k, zoom, time) {
   }
 }
 
-export function drawKartTag(ctx, k, zoom) {
+function tagLabel(k) {
+  return k.isPlayer ? `YOU · P${k.place}` : `${k.place} ${k.spec.name}`;
+}
+
+// Name tags never stack: lowest kart first, each later tag lifts until it overlaps no other,
+// with a thin leader back to its kart.
+export function drawKartTags(ctx, karts, zoom) {
+  ctx.save();
+  ctx.font = '800 13px system-ui, sans-serif';
+  const placed = [];
+  const lifts = new Map();
+  for (const k of [...karts].sort((a, b) => b.y - a.y)) {
+    const w = ctx.measureText(tagLabel(k)).width + 12;
+    const X = k.x * zoom, Y = (k.y - 30) * zoom;
+    let lift = 0;
+    const hit = (r) => placed.some((p) => r.x0 < p.x1 && r.x1 > p.x0 && r.y0 < p.y1 && r.y1 > p.y0);
+    let rect;
+    do {
+      rect = { x0: X - w / 2 - 2, x1: X + w / 2 + 2, y0: Y - 40 - lift, y1: Y - 3 - lift };
+      if (!hit(rect)) break;
+      lift += 4;
+    } while (lift < 240);
+    placed.push(rect);
+    lifts.set(k, lift);
+  }
+  ctx.restore();
+  for (const k of karts) drawKartTag(ctx, k, zoom, lifts.get(k));
+}
+
+export function drawKartTag(ctx, k, zoom, lift = 0) {
   const s = 1 / zoom;
   ctx.save();
   ctx.translate(k.x, k.y - 30);
   ctx.scale(s, s);
+  if (lift > 0) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -lift - 5); ctx.stroke();
+    ctx.translate(0, -lift);
+  }
   ctx.font = '800 13px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const label = k.isPlayer ? `YOU · P${k.place}` : `${k.place} ${k.spec.name}`;
+  const label = tagLabel(k);
   const w = ctx.measureText(label).width + 12;
   ctx.fillStyle = k.isPlayer ? '#ffffff' : 'rgba(10,20,30,0.72)';
   ctx.beginPath(); ctx.roundRect(-w / 2, -24, w, 19, 6); ctx.fill();

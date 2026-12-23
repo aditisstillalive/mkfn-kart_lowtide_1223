@@ -6,7 +6,7 @@ import { ROSTER, RACE } from './config.js';
 import { TRACKS } from './tracks.js';
 import { buildTrackGeometry, nearestSample, sampleAt } from './trackGeometry.js';
 import { buildHeightfield, cellAt } from './heightfield.js';
-import { createTide, setTideLap, updateTide, tideWord, sandbarOpenAt } from './tide.js';
+import { createTide, setTideLap, updateTide, tideWord, sandbarOpenAt, sandbarOpen } from './tide.js';
 import { createKart, stepKart, resolveKartBumps } from './kart.js';
 import { createAiBrain, aiIntent } from './ai.js';
 import { placePickups, updatePickups } from './pickups.js';
@@ -67,19 +67,20 @@ function updateProgress(world, kart) {
   let delta = near.idx - kart.sampleIdx;
   if (delta > geo.n / 2) delta -= geo.n;
   if (delta < -geo.n / 2) delta += geo.n;
-  const lapBefore = Math.floor(kart.total / geo.length);
   kart.total += delta * geo.step;
   kart.sampleIdx = near.idx;
   kart.offTrack = near.dist > geo.halfWidth;
   // Count each sandbar crossed, once per bar per lap.
   const barId = world.field.bar[cellAt(world.field, kart.x, kart.y)];
-  if (barId) {
+  if (barId && sandbarOpen(geo.sandbars[barId - 1], world.tide)) {
     const key = `${barId}:${Math.floor(kart.total / geo.length)}`;
     kart.barsSeen = kart.barsSeen || new Set();
     if (!kart.barsSeen.has(key)) { kart.barsSeen.add(key); kart.shortcutsTaken = (kart.shortcutsTaken || 0) + 1; }
   }
   const lapAfter = Math.floor(kart.total / geo.length);
-  if (lapAfter > lapBefore && lapAfter >= 1 && !kart.finished) {
+  // Only a new highest lap counts: backing over the line and crossing it again logs nothing.
+  if (lapAfter > (kart.bestLapReached ?? 0) && !kart.finished) {
+    kart.bestLapReached = lapAfter;
     kart.lapTimes.push(world.raceTime - kart.lapStart);
     kart.lapStart = world.raceTime;
     if (lapAfter >= world.laps) {

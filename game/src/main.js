@@ -81,7 +81,8 @@ function updateRace(dt) {
   handleSoundEvents(w);
   followKart(app.cam, w.player, dt);
   setEngine(w.player.speed, true);
-  if (w.phase === 'results') { app.screen = 'results'; setEngine(0, false); status.textContent = `Finished P${w.player.place}`; }
+  // The table slides in just after the player crosses the line; the race finishes behind it.
+  if (w.phase === 'results' || (w.phase === 'finishing' && w.raceTime - w.finishTime > 0.6)) { app.screen = 'results'; setEngine(0, false); status.textContent = `Finished P${w.player.place}`; }
 }
 
 function updateMenus() {
@@ -129,8 +130,8 @@ function frame(now) {
 function renderShot(name) {
   const scene = SCENES[name] ? SCENES[name]() : SCENES.cover();
   const layers = createTerrainLayers(scene.world);
-  renderRace(ctx, scene.world, layers, scene.cam, { hud: scene.world.phase !== 'results' });
-  if (scene.world.phase === 'results') drawResults(ctx, scene.world);
+  renderRace(ctx, scene.world, layers, scene.cam, { hud: !scene.showResults });
+  if (scene.showResults) drawResults(ctx, scene.world);
   status.textContent = `Screenshot scene ${name}`;
 }
 

@@ -6,7 +6,7 @@ import { applyCamera } from './camera.js';
 import { bakeWater, drawSkids, drawGroundLayer, drawWaterLayer, drawMarksLayer } from './renderTerrain.js';
 import { drawRoad, drawGridBoxes, drawSandbarMarkers, drawProps } from './renderTrack.js';
 import { drawPickups, drawHazards, drawParticles } from './renderEffects.js';
-import { drawKart, drawKartTag } from './renderKarts.js';
+import { drawKart, drawKartTags } from './renderKarts.js';
 import { drawHud } from './hud.js';
 import { gridSlot } from './race.js';
 
@@ -53,7 +53,7 @@ export function renderRace(ctx, world, layers, cam, opts = {}) {
   const order = [...world.karts].sort((a, b) => a.y - b.y);
   for (const k of order) drawKart(ctx, k, cam.zoom, world.time);
   drawParticles(ctx, world);
-  for (const k of order) drawKartTag(ctx, k, cam.zoom);
+  drawKartTags(ctx, order, cam.zoom);
   drawSpeedStreaks(ctx, world);
   if (opts.hud !== false) drawHud(ctx, world);
   ctx.setTransform(1, 0, 0, 1, 0, 0);

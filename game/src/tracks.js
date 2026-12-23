@@ -1,5 +1,4 @@
-// The three courses as data: centreline, road width, fords, sandbars (crest height decides when
-// the tide lets you through), tide per lap, pickups, dunes and props.
+// The three courses as data: centreline, width, fords, sandbars, tide per lap, props.
 
 export const WORLD_W = 3600;
 export const WORLD_H = 2400;

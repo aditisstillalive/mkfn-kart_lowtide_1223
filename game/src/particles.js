@@ -1,5 +1,4 @@
-// Particles and skid marks: drift sparks coloured by charge tier, boost flames, water spray in the
-// shallows, sand dust off-road, splash spray, hit stars and pickup glints. Pure visuals.
+// Particles and skid marks: sparks by drift tier, boost flames, spray, dust, hit stars.
 
 import { tierColor } from './drift.js';
 
@@ -73,5 +72,7 @@ export function updateParticles(ps, dt) {
     p.vx *= Math.exp(-3 * dt);
     p.vy *= Math.exp(-3 * dt);
   }
-  ps.list = ps.list.filter((p) => p.t < p.life);
+  let n = 0; // keep the live ones in place
+  for (const p of ps.list) if (p.t < p.life) ps.list[n++] = p;
+  ps.list.length = n;
 }

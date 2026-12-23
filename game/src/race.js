@@ -1,9 +1,8 @@
-// The race: builds the world, runs the countdown, steps every system, counts laps through ordered
-// gates, ranks places, turns the tide each lap and records the finish.
+// The race: world, countdown, every system per step, laps through ordered gates, places, tide.
 
 import { ROSTER, RACE } from './config.js';
 import { TRACKS } from './tracks.js';
-import { buildTrackGeometry, nearestSample, sampleAt } from './trackGeometry.js';
+import { buildTrackGeometry, nearestSample, gridSlot } from './trackGeometry.js';
 import { buildHeightfield, cellAt } from './heightfield.js';
 import { createTide, setTideLap, updateTide, sandbarOpen } from './tide.js';
 import { createKart, stepKart, resolveKartBumps } from './kart.js';
@@ -41,14 +40,6 @@ export function placeCheckpoints(geo) {
 export function projectFinish(world, k) {
   const goal = world.laps * world.geo.length, pace = Math.max(1, k.total) / Math.max(1, world.raceTime);
   return world.raceTime + Math.max(0, goal - k.total) / pace;
-}
-
-export function gridSlot(geo, slot) {
-  const row = Math.floor(slot / 2), col = slot % 2;
-  const s = -(46 + row * 62 + col * 26);
-  const p = sampleAt(geo, s + geo.length);
-  const off = (col === 0 ? -1 : 1) * geo.halfWidth * 0.36;
-  return { x: p.x - p.ty * off, y: p.y + p.tx * off, heading: Math.atan2(p.ty, p.tx), s };
 }
 
 export function createRace({ trackIndex = 0, playerKart = 0, seed = 1, allAi = false }) {
@@ -107,7 +98,7 @@ function updateProgress(world, kart) {
   if (barId && sandbarOpen(geo.sandbars[barId - 1], world.tide)) {
     const key = `${barId}:${Math.floor(kart.total / geo.length)}`;
     kart.barsSeen = kart.barsSeen || new Set();
-    if (!kart.barsSeen.has(key)) { kart.barsSeen.add(key); kart.shortcutsTaken = (kart.shortcutsTaken || 0) + 1; }
+    if (!kart.barsSeen.has(key)) { kart.barsSeen.add(key); kart.shortcutsTaken++; }
   }
   const lapAfter = Math.floor(kart.total / geo.length);
   // Only a new highest lap counts: backing over the line and crossing it again logs nothing.
@@ -174,9 +165,12 @@ export function stepRace(world, playerIntent, dt) {
   if (world.player.finished && world.phase === 'racing') { world.phase = 'finishing'; world.finishTime = world.raceTime; }
   if (world.phase === 'finishing' && (world.raceTime - world.finishTime > RACE.finishCoolDown || world.karts.every((k) => k.finished))) {
     world.phase = 'results';
-    let prev = 0; // projected times never beat a kart placed ahead
+  }
+  // While the results are open, a kart still out is timed no sooner than the clock or the kart ahead.
+  if (world.phase === 'results') {
+    let prev = 0;
     for (const k of [...world.karts].sort((a, b) => a.place - b.place)) {
-      if (!k.finished) k.projectedTime = Math.max(projectFinish(world, k), prev + 0.1);
+      if (!k.finished) k.projectedTime = Math.max(projectFinish(world, k), prev + 0.1, world.raceTime);
       prev = k.finished ? k.finishTime : k.projectedTime;
     }
   }

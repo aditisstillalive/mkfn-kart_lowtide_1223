@@ -1,5 +1,4 @@
-// 4x4 matrix helpers (column-major, as WebGL wants them) and world-to-screen projection. No GL
-// here, so the shot search can frame karts and labels without a canvas.
+// 4x4 matrix helpers (column-major) and world-to-screen projection, no GL needed.
 
 export function perspective(fovy, aspect, near, far) {
   const f = 1 / Math.tan(fovy / 2), nf = 1 / (near - far);

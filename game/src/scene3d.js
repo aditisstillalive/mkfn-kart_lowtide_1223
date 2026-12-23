@@ -39,6 +39,7 @@ export function createScene3d(canvas) {
   const courses = new Map();
   const trails = createTrails(gl);
   const pointBufs = { pos: gl.createBuffer(), col: gl.createBuffer(), size: gl.createBuffer() };
+  let ptPos = new Float32Array(0), ptCol = ptPos, ptSize = ptPos;
 
   function courseFor(world) {
     if (courses.has(world.geo)) return courses.get(world.geo);
@@ -227,12 +228,15 @@ export function createScene3d(canvas) {
   function drawParticles(world, vp) {
     const list = world.particles.list;
     if (!list.length) return;
-    const pos = new Float32Array(list.length * 3), col = new Float32Array(list.length * 4), size = new Float32Array(list.length);
+    const n = list.length;
+    if (n > ptSize.length) { ptSize = new Float32Array(n * 2); ptPos = new Float32Array(n * 6); ptCol = new Float32Array(n * 8); }
+    const pos = ptPos, col = ptCol, size = ptSize; // scratch, reused frame to frame
     list.forEach((p, i) => {
       const f = Math.max(0, 1 - p.t / p.life);
       const lift = p.kind === 'spray' ? 5 + (1 - f) * 16 : p.kind === 'star' ? 26 : 5;
       pos.set([p.x, standY(world, p.x, p.y) + lift, p.y], i * 3);
-      col.set([...hexToRgb(p.color), f * 0.95], i * 4);
+      col.set(hexToRgb(p.color), i * 4);
+      col[i * 4 + 3] = f * 0.95;
       size[i] = p.size * (p.kind === 'spray' || p.kind === 'dust' ? 3.4 : p.kind === 'spark' ? 4.6 : 3.4) * (p.kind === 'flame' ? f + 0.5 : 1);
     });
     resetAttributes();
@@ -240,9 +244,9 @@ export function createScene3d(canvas) {
     gl.uniformMatrix4fv(points.loc.uVP, false, vp);
     gl.uniform1f(points.loc.uScale, canvas.height * 0.9);
     const fill = (b, data, loc, n) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STREAM_DRAW); bindAttribute(gl, loc, b, n); };
-    fill(pointBufs.pos, pos, points.loc.aPos, 3);
-    fill(pointBufs.col, col, points.loc.aCol, 4);
-    fill(pointBufs.size, size, points.loc.aSize, 1);
+    fill(pointBufs.pos, pos.subarray(0, n * 3), points.loc.aPos, 3);
+    fill(pointBufs.col, col.subarray(0, n * 4), points.loc.aCol, 4);
+    fill(pointBufs.size, size.subarray(0, n), points.loc.aSize, 1);
     gl.drawArrays(gl.POINTS, 0, list.length);
     resetAttributes();
   }

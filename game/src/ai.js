@@ -1,5 +1,4 @@
-// AI drivers: chase the racing line, drift tight bends, take a sandbar only while the tide leaves it
-// clear, fire items with some hesitation. No rubber band: pace is skill alone.
+// AI drivers: racing line, drifts, sandbars only while clear, items with hesitation. No rubber band.
 
 import { sandbarOpenAt } from './tide.js';
 

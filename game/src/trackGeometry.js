@@ -1,5 +1,4 @@
-// Track geometry: an evenly spaced closed centreline with tangents, road height, racing line,
-// nearest-sample search for lap progress, and each sandbar's entry and exit.
+// Track geometry: spaced centreline, tangents, racing line, progress search, sandbar ends.
 
 const STEP = 8;
 
@@ -126,4 +125,13 @@ function describeSandbar(geo, bar) {
   const entry = nearestSample(geo, a[0], a[1]).idx;
   const exit = nearestSample(geo, b[0], b[1]).idx;
   return { ...bar, entryIdx: entry, exitIdx: exit };
+}
+
+// A starting slot: two staggered columns behind the line.
+export function gridSlot(geo, slot) {
+  const row = Math.floor(slot / 2), col = slot % 2;
+  const s = -(46 + row * 62 + col * 26);
+  const p = sampleAt(geo, s + geo.length);
+  const off = (col === 0 ? -1 : 1) * geo.halfWidth * 0.36;
+  return { x: p.x - p.ty * off, y: p.y + p.tx * off, heading: Math.atan2(p.ty, p.tx), s };
 }

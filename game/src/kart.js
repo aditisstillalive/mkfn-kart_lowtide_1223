@@ -1,5 +1,4 @@
-// Kart physics: grip and drag by surface, drift and boost, bumps, and a spin-out that happens
-// exactly once per hit.
+// Kart physics: grip and drag by surface, drift and boost, bumps, and spin-outs.
 
 import { KART, SPIN, SURFACES } from './config.js';
 import { createDriftState, updateDrift, driftTurnRate, cancelDrift } from './drift.js';
@@ -14,8 +13,7 @@ export function createKart(spec, index, x, y, heading) {
     shield: false, item: null, itemCount: 0, rouletteT: 0,
     surface: 'road',
     total: 0, sampleIdx: 0, lap: 0, finished: false, finishTime: 0, lapTimes: [], lapStart: 0,
-    place: index + 1, hits: 0, shortcuts: 0, onBar: -1,
-    isPlayer: false, ai: null, slip: 0,
+    place: index + 1, shortcutsTaken: 0, isPlayer: false, ai: null,
   };
 }
 
@@ -38,7 +36,6 @@ export function spinOut(kart) {
   kart.vx *= SPIN.speedKeep;
   kart.vy *= SPIN.speedKeep;
   kart.boostT = 0;
-  kart.hits++;
   cancelDrift(kart.drift);
   return true;
 }
@@ -104,7 +101,6 @@ export function stepKart(kart, intent, world, dt) {
   if (kart.y > WORLD_H - 20) { kart.y = WORLD_H - 20; kart.vy = -Math.abs(kart.vy) * 0.3; }
 
   kart.speed = Math.hypot(kart.vx, kart.vy);
-  kart.slip = Math.abs(-kart.vx * s2 + kart.vy * c2);
 }
 
 export function resolveKartBumps(karts) {

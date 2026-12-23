@@ -1,5 +1,4 @@
-// The six items and their odds by race position (further back, stronger item; no speed rubber
-// band). Using one hands its effect to the hazard system.
+// The six items and their odds by race position: further back, stronger item.
 
 import { giveBoost } from './kart.js';
 import { cancelDrift } from './drift.js';

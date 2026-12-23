@@ -1,5 +1,4 @@
-// The race camera, looking north across the flats: CHASE (low, easing back at sandbars and the
-// finish) and TIDE VIEW (high), switched with C; START frames the grid during the countdown.
+// The race camera, looking north: CHASE, TIDE VIEW (C), START on the grid.
 
 import { perspective, lookAt, multiply } from './math3d.js';
 import { heightAt } from './heightfield.js';

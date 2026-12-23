@@ -1,5 +1,4 @@
-// WebGL plumbing: compile a program and find its inputs, build meshes in plain arrays, upload them
-// to buffers and draw them. Meshes carry position, normal and RGBA colour per vertex.
+// WebGL plumbing: programs, meshes in plain arrays (position, normal, RGBA), upload and draw.
 
 export function compileProgram(gl, vsSrc, fsSrc) {
   const make = (type, src) => {

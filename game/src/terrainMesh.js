@@ -1,5 +1,4 @@
-// The sand mesh: a vertex every two heightfield cells, coloured sand to dune grass with a damp band,
-// on the same grid as the water sheet so the shoreline is exact.
+// The sand mesh: a vertex every two cells, sand to dune grass, on the water sheet's grid.
 
 import { PALETTES } from './config.js';
 import { fbm } from './rng.js';

@@ -1,5 +1,4 @@
-// The tide: each lap of the race leader sets a new water level from the course's schedule, and the
-// sea eases to it over a few seconds. Sandbars open when the water drops below their crest.
+// The tide: each leader lap sets a level from the schedule; the sea eases to it.
 
 import { RACE } from './config.js';
 

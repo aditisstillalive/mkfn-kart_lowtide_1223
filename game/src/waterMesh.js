@@ -1,5 +1,4 @@
-// The sea: a sheet on the terrain grid carrying ground height and sandbar id per vertex (the shader
-// makes depth, foam and breakers from them), plus a skirt of open sea.
+// The sea: a sheet on the terrain grid with ground height and bar id per vertex, plus a skirt.
 
 import { gridSize, GRID_STEP } from './terrainMesh.js';
 

@@ -1,5 +1,4 @@
-// Labels over the 3D frame: each sandbar's OPEN/DROWNED board and a tag per kart, lifted clear of
-// other tags and karts with a leader line.
+// Labels over the 3D frame: sandbar OPEN/DROWNED boards and kart tags, clear of each other.
 
 import { HUD_PANELS } from './hud.js';
 import { projectPoint } from './math3d.js';
@@ -66,7 +65,6 @@ export function drawSceneLabels(ctx, world, frame) {
       lift += 4;
     } while (lift < 220);
     placed.push(rect);
-    k.tagRect = rect;
     if (lift > 0) {
       ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.moveTo(top.x, top.y); ctx.lineTo(top.x, rect.y1); ctx.stroke();

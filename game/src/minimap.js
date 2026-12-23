@@ -1,5 +1,4 @@
-// The minimap and the tide forecast: the course outline scaled into a box, each sandbar drawn
-// green (open) or red (drowned) for a given water level, and karts as coloured dots.
+// The minimap: course outline, sandbars green (open) or red (drowned), karts as dots.
 
 import { sandbarOpenAt } from './tide.js';
 

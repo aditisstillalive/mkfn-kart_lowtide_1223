@@ -1,5 +1,4 @@
-// Canvas menus: title (course cards with tide schedules, kart picker) over an attract race, pause,
-// and the results column. Mouse and keys both work.
+// Canvas menus: title over an attract race, pause, and the results column.
 
 import { VIEW_W, VIEW_H, ROSTER } from './config.js';
 import { TRACKS } from './tracks.js';
@@ -119,7 +118,7 @@ export function drawResults(ctx, world) {
     // Still racing: a time projected from the kart's own average pace, marked ~.
     const time = k.finished ? formatTime(k.finishTime) : `~${formatTime(k.projectedTime ?? projectFinish(world, k))}`;
     label(ctx, time, cols[2], ry + 22, 14, k.finished ? '#fff' : '#ffd9a0', 'left', 700);
-    label(ctx, `${k.shortcutsTaken || 0}`, cols[3], ry + 22, 14, '#2ee06a', 'left', 800);
+    label(ctx, `${k.shortcutsTaken}`, cols[3], ry + 22, 14, '#2ee06a', 'left', 800);
   });
   const by = y + 118 + rowH * list.length + 8;
   button(ctx, 'restart', 'RACE AGAIN (R)', x + 16, by, w - 32, 44, true);

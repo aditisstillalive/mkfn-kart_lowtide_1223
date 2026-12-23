@@ -1,5 +1,4 @@
-// Item effects in the world: kelp slicks, anchors with a landing ring for their whole flight, and
-// gulls that mark their target before diving. Every hit spins a kart exactly once.
+// Item effects in the world: kelp slicks, anchors, gulls. Every hit spins a kart once.
 
 import { spinOut } from './kart.js';
 import { KART } from './config.js';

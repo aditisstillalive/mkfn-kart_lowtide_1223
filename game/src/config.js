@@ -1,5 +1,4 @@
-// Tuning constants for the whole game: kart handling, drift tiers, surfaces, race rules and the roster.
-// Every number a designer would want to tweak lives here, so the systems read as plain logic.
+// Tuning constants: kart handling, drift tiers, surfaces, race rules, roster, palettes.
 
 export const VIEW_W = 1280;
 export const VIEW_H = 800;

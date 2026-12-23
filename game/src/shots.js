@@ -1,5 +1,4 @@
-// Screenshot scenes (?shot=cover|high|grid|finish): seeded autopilot races, each moment scored as
-// the game's own camera shows it, then the best seed replayed to the best moment.
+// Screenshot scenes (?shot=cover|high|grid|finish): seeded races scored through the game camera.
 
 import { SIM_HZ, VIEW_W, VIEW_H } from './config.js';
 import { createRace, stepRace } from './race.js';

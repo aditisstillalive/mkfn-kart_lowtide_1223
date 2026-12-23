@@ -1,5 +1,4 @@
-// Sea-glass pickups: rows of glowing glass floats across the road. Drive through one to roll an
-// item for your race position; it bobs back three seconds later.
+// Sea-glass pickups across the road: drive through one to roll an item; back in 3 s.
 
 import { sampleAt } from './trackGeometry.js';
 import { KART } from './config.js';

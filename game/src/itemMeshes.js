@@ -1,5 +1,4 @@
-// Pieces drawn many times a frame, placed by model matrix: item box, anchor, gull, bar poles, start
-// lights, boost flame, and unit discs and rings for shadows and telegraphs.
+// Pieces drawn many times a frame: item box, anchor, gull, bar poles, lamps, flame, discs.
 
 import { newMesh, addBox, addCone, pushQuad, pushTri } from './glKit.js';
 

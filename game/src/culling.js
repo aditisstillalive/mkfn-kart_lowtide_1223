@@ -1,5 +1,4 @@
-// What the camera can see: boxes against the view-projection, grid tiles merged into index ranges,
-// and loose-triangle meshes split into regions to skip when off screen.
+// What the camera can see: boxes against the view-projection, tiles merged into index ranges.
 
 // True unless all eight corners of the box lie outside one clip plane.
 export function boxVisible(vp, [x0, y0, z0, x1, y1, z1]) {

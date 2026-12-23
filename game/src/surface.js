@@ -1,5 +1,4 @@
-// What a wheel is on, right now: packed road, kerb, hard sandbar crest, wet sand, soft sand,
-// shallows or deep water. Decided from the heightfield against the current tide level.
+// What a wheel is on: road, kerb, hard crest, wet or soft sand, shallows or deep water.
 
 import { heightAt, cellAt } from './heightfield.js';
 import { sandbarOpenAt } from './tide.js';

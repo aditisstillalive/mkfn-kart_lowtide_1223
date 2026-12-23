@@ -1,5 +1,4 @@
-// Fallback view without WebGL: the race from above, sand and sea baked per tide level, with the
-// road, item boxes and karts drawn over it.
+// Fallback view without WebGL: the race from above.
 
 import { PALETTES } from './config.js';
 

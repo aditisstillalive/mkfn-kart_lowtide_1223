@@ -110,36 +110,35 @@ export function drawPause(ctx) {
   button(ctx, 'menu', 'QUIT TO MENU (M)', VIEW_W / 2 - 150, 520, 300, 56);
 }
 
+// A slim results column on the right, so the finish line stays in view beside it.
 export function drawResults(ctx, world) {
   buttons = [];
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  const x = 560, y = 120, w = 690, rowH = 44;
-  ctx.fillStyle = 'rgba(4,24,36,0.9)';
-  ctx.beginPath(); ctx.roundRect(x, y, w, 150 + rowH * world.karts.length + 90, 20); ctx.fill();
+  const list = world.standings || world.karts;
+  const x = 868, y = 96, w = 396, rowH = 34, h = 118 + rowH * list.length + 132;
+  ctx.fillStyle = 'rgba(4,24,36,0.88)';
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, 18); ctx.fill();
   ctx.strokeStyle = '#ffd60a'; ctx.lineWidth = 3; ctx.stroke();
   const p = world.player;
-  label(ctx, p.place === 1 ? 'YOU WIN!' : `YOU FINISHED P${p.place}`, x + w / 2, y + 60, 46, '#ffd60a', 'center');
-  label(ctx, `${world.track.name} · ${world.laps} LAPS · TIDE ${world.track.tide.map((l) => tideWord(l).split(' ')[0]).join(' → ')}`, x + w / 2, y + 92, 15, '#bff6ff', 'center');
-  const cols = [x + 30, x + 80, x + 300, x + 420, x + 530, x + 610];
-  ['POS', 'DRIVER', 'TIME', 'BEST LAP', 'BARS', 'SPINS'].forEach((h, i) => label(ctx, h, cols[i], y + 130, 13, 'rgba(255,255,255,0.6)'));
-  const list = world.standings || world.karts;
+  label(ctx, p.place === 1 ? 'YOU WIN!' : `YOU FINISHED P${p.place}`, x + w / 2, y + 48, 36, '#ffd60a', 'center');
+  label(ctx, `${world.track.name} · TIDE ${world.track.tide.map((l) => tideWord(l).split(' ')[0]).join(' → ')}`, x + w / 2, y + 74, 12, '#bff6ff', 'center');
+  const cols = [x + 22, x + 50, x + 230, x + 340];
+  ['POS', 'DRIVER', 'TIME', 'BARS'].forEach((t, i) => label(ctx, t, cols[i], y + 102, 11, 'rgba(255,255,255,0.6)'));
   list.forEach((k, i) => {
-    const ry = y + 142 + i * rowH;
-    if (k.isPlayer) { ctx.fillStyle = 'rgba(255,255,255,0.13)'; ctx.fillRect(x + 16, ry, w - 32, rowH - 4); }
-    label(ctx, `${i + 1}`, cols[0], ry + 29, 22, i === 0 ? '#ffd60a' : '#fff');
+    const ry = y + 110 + i * rowH;
+    if (k.isPlayer) { ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.fillRect(x + 10, ry, w - 20, rowH - 3); }
+    label(ctx, `${i + 1}`, cols[0], ry + 23, 18, i === 0 ? '#ffd60a' : '#fff');
     ctx.fillStyle = k.spec.color;
-    ctx.beginPath(); ctx.roundRect(cols[1], ry + 10, 34, 20, 5); ctx.fill();
-    label(ctx, k.isPlayer ? `${k.spec.name} (YOU)` : k.spec.name, cols[1] + 46, ry + 27, 18, '#fff');
-    // Still racing: live gap to the winner, and which lap they are on.
+    ctx.beginPath(); ctx.roundRect(cols[1], ry + 9, 22, 14, 4); ctx.fill();
+    label(ctx, k.isPlayer ? `${k.spec.name} (YOU)` : k.spec.name, cols[1] + 30, ry + 22, 15, '#fff');
+    // Still racing: live gap to the winner and the lap they are on.
     const lapNow = Math.min(world.laps, Math.max(1, Math.floor(k.total / world.geo.length) + 1));
-    const gap = `+${Math.max(0, (list[0].total - k.total) / 400).toFixed(1)}s · L${lapNow}`;
-    label(ctx, k.finished ? formatTime(k.finishTime) : gap, cols[2], ry + 27, 17, k.finished ? '#fff' : '#ffd9a0', 'left', 700);
-    label(ctx, k.lapTimes.length ? formatTime(Math.min(...k.lapTimes)) : '--', cols[3], ry + 27, 17, '#bff6ff', 'left', 700);
-    label(ctx, `${k.shortcutsTaken || 0}`, cols[4], ry + 27, 17, '#2ee06a', 'left', 800);
-    label(ctx, `${k.hits}`, cols[5], ry + 27, 17, '#ffb0a8', 'left', 800);
+    const gap = `+${Math.max(0, (list[0].total - k.total) / 400).toFixed(1)}s L${lapNow}`;
+    label(ctx, k.finished ? formatTime(k.finishTime) : gap, cols[2], ry + 22, 14, k.finished ? '#fff' : '#ffd9a0', 'left', 700);
+    label(ctx, `${k.shortcutsTaken || 0}`, cols[3], ry + 22, 14, '#2ee06a', 'left', 800);
   });
-  const by = y + 150 + rowH * list.length + 14;
-  button(ctx, 'restart', 'RACE AGAIN (R)', x + 30, by, 200, 54, true);
-  button(ctx, 'next', 'NEXT COURSE (N)', x + 240, by, 200, 54);
-  button(ctx, 'menu', 'MENU (M)', x + 450, by, 200, 54);
+  const by = y + 118 + rowH * list.length + 8;
+  button(ctx, 'restart', 'RACE AGAIN (R)', x + 16, by, w - 32, 44, true);
+  button(ctx, 'next', 'NEXT COURSE (N)', x + 16, by + 52, (w - 40) / 2, 40);
+  button(ctx, 'menu', 'MENU (M)', x + 24 + (w - 40) / 2, by + 52, (w - 40) / 2, 40);
 }

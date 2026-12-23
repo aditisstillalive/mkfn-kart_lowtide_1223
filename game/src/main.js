@@ -136,9 +136,8 @@ function frame(now) {
 // A screenshot scene: a real race state seen through one of the play camera modes.
 function renderShot(name) {
   const scene = SCENES[name] ? SCENES[name]() : SCENES.cover();
-  if (!scene.cam.mode) { const c = createCamera3d(null, 'tide'); c.x = scene.cam.x; c.y = scene.cam.y - 60; c.h = 40; scene.cam = c; }
   app.view.draw(scene.world, scene.cam);
-  if (scene.showResults) drawResults(ctx, scene.world, true);
+  if (scene.showResults) drawResults(ctx, scene.world);
   else drawHud(ctx, scene.world);
   status.textContent = `Screenshot scene ${name}, ${CAMERA_MODES[scene.cam.mode].label} camera, ${app.view.kind} view`;
 }

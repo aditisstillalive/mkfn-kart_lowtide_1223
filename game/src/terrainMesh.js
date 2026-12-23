@@ -29,7 +29,9 @@ export function buildTerrainMesh(field, time, idx) {
   const sand = pal.sand.map((v) => v / 255), dune = pal.dune.map((v) => v / 255), wet = pal.wet.map((v) => v / 255);
   const { gw, gh } = gridSize(field);
   const pos = new Float32Array(gw * gh * 3), nrm = new Float32Array(gw * gh * 3), col = new Float32Array(gw * gh * 4);
-  const H = (cx, cy) => field.height[Math.min(field.h - 1, Math.max(0, cy)) * field.w + Math.min(field.w - 1, Math.max(0, cx))];
+  const raw = (cx, cy) => field.height[Math.min(field.h - 1, Math.max(0, cy)) * field.w + Math.min(field.w - 1, Math.max(0, cx))];
+  // Heights averaged over a 3 x 3 cell patch, so dune rims and bank edges come out smooth.
+  const H = (cx, cy) => (raw(cx - 1, cy - 1) + raw(cx, cy - 1) + raw(cx + 1, cy - 1) + raw(cx - 1, cy) + raw(cx, cy) + raw(cx + 1, cy) + raw(cx - 1, cy + 1) + raw(cx, cy + 1) + raw(cx + 1, cy + 1)) / 9;
   for (let j = 0; j < gh; j++) {
     for (let i = 0; i < gw; i++) {
       const cx = i * GRID_STEP, cy = j * GRID_STEP, v = j * gw + i;

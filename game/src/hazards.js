@@ -21,8 +21,9 @@ export function spawnAnchor(world, kart) {
 }
 
 export function spawnGull(world, kart) {
+  // The gull goes for the kart ahead; from the lead it doubles back for the kart in second.
   const target = world.karts.find((k) => k.place === kart.place - 1 && !k.finished)
-    || world.karts.find((k) => k.place === 1 && k !== kart);
+    || world.karts.find((k) => k.place === kart.place + 1 && !k.finished);
   if (!target) return;
   world.hazards.push({ kind: 'gull', target, owner: kart, t: 0, warn: 1.5, x: target.x, y: target.y, done: false });
 }

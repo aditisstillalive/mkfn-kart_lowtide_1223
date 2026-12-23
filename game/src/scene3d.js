@@ -132,9 +132,10 @@ export function createScene3d(canvas) {
         draw(P.anchor, placeModel(h.x, standY(world, h.x, h.y) + Math.sin(p * Math.PI) * 140, h.y, h.landed ? 0.4 : world.time * 6, 1.8));
       }
       if (h.kind === 'gull') {
-        const p = Math.min(1, h.t / h.warn), a = h.t * 4.5, rad = 110 * (1 - p);
+        // Circles high over its target, spirals down onto it, then climbs away after the strike.
+        const p = Math.min(1, h.t / h.warn), after = Math.max(0, h.t - h.warn), a = Math.min(h.t, h.warn) * 4.5, rad = 110 * (1 - p) + after * 160;
         const gx = h.x + Math.cos(a) * rad, gz = h.y + Math.sin(a) * rad;
-        draw(P.gull, placeModel(gx, standY(world, h.x, h.y) + 24 + 170 * (1 - p) * (1 - p), gz, -a - Math.PI / 2, 2.2, 2.2, 2.2, (1 - p) * 0.5));
+        draw(P.gull, placeModel(gx, standY(world, h.x, h.y) + 22 + 170 * (1 - p) * (1 - p) + after * 260, gz, -a - Math.PI / 2, 2.2, 2.2, 2.2, (1 - p) * 0.5));
       }
     }
     for (const k of world.karts) {

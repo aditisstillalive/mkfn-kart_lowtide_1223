@@ -23,6 +23,7 @@ export function drawSceneLabels(ctx, world, frame) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
+  const boards = [];
   for (const bar of world.geo.sandbars) {
     const s = barBoardSpot(world, frame, bar, W, H);
     if (!s || s.depth > 2600) continue;
@@ -32,6 +33,7 @@ export function drawSceneLabels(ctx, world, frame) {
     ctx.font = `900 ${size}px system-ui, sans-serif`;
     const w = ctx.measureText(label).width + size * 1.3;
     ctx.fillStyle = open ? 'rgba(18,118,52,0.92)' : 'rgba(150,22,22,0.92)';
+    boards.push({ x0: s.x - w / 2, x1: s.x + w / 2, y0: s.y - size * 0.85, y1: s.y + size * 0.85 });
     ctx.beginPath(); ctx.roundRect(s.x - w / 2, s.y - size * 0.85, w, size * 1.7, 8); ctx.fill();
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
     ctx.fillStyle = '#fff';
@@ -39,7 +41,7 @@ export function drawSceneLabels(ctx, world, frame) {
   }
   const spots = kartScreenSpots(world, frame, W, H).sort((a, b) => b.body.y - a.body.y);
   const bodies = spots.map(({ k, body }) => ({ k, x0: body.x - 24, x1: body.x + 24, y0: body.y - 22, y1: body.y + 16 }));
-  const placed = [];
+  const placed = [...boards];
   ctx.font = '800 14px system-ui, sans-serif';
   for (const { k, top } of spots) {
     const name = k.isPlayer ? `YOU · P${k.place}` : `${k.place} ${k.spec.name}`;

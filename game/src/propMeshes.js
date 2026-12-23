@@ -100,24 +100,27 @@ function spectator(rng) {
   return m;
 }
 
-// Pillars either side of the line and a banner beam; the lights in its housing are drawn live.
+// Pillars either side of the line and a banner beam; the lamps on top of it are drawn live.
 export function startArchFrame(geo) {
   const hw = geo.halfWidth + 14;
   const m = newMesh(), y0 = geo.roadH[0] * HEIGHT_SCALE;
   const p = (off, y) => [geo.x[0] - geo.ty[0] * off, y0 + y, geo.y[0] + geo.tx[0] * off];
   const yaw = -Math.atan2(geo.ty[0], geo.tx[0]);
-  for (const s of [-1, 1]) appendMesh(m, (() => { const q = newMesh(); addBox(q, 0, 32, 0, 8, 64, 8, [0.15, 0.18, 0.22]); return q; })(), ...p(s * hw, 0), yaw);
+  const pillar = newMesh();
+  addBox(pillar, 0, 36, 0, 12, 72, 12, [0.15, 0.18, 0.22]);
+  addBox(pillar, 0, 36, 0, 13, 8, 13, [0.98, 0.84, 0.12]);
+  for (const s of [-1, 1]) appendMesh(m, pillar, ...p(s * hw, 0), yaw);
   const beam = newMesh();
-  addBox(beam, 0, 0, 0, 7, 14, hw * 2 + 8, [0.12, 0.14, 0.18]);
-  addBox(beam, 0.5, 0, 0, 7, 9, hw * 2 - 6, [0.98, 0.84, 0.12]);
-  appendMesh(m, beam, ...p(0, 66), yaw);
+  addBox(beam, 0, 0, 0, 20, 20, hw * 2 + 12, [0.12, 0.14, 0.18]);
+  addBox(beam, 0, 0, 0, 21, 12, hw * 2 - 10, [0.98, 0.84, 0.12]);
+  appendMesh(m, beam, ...p(0, 78), yaw);
   return m;
 }
 
-// Where the start lights sit, in world space, for the live lamps.
+// Where the five start lamps sit on top of the beam, in world space.
 export function startLightSpots(geo) {
-  const y = geo.roadH[0] * HEIGHT_SCALE + 66;
-  return [-2, -1, 0, 1, 2].map((i) => ({ x: geo.x[0] - geo.ty[0] * i * 12 - geo.tx[0] * 4, y, z: geo.y[0] + geo.tx[0] * i * 12 - geo.ty[0] * 4, yaw: -Math.atan2(geo.ty[0], geo.tx[0]) }));
+  const y = geo.roadH[0] * HEIGHT_SCALE + 92;
+  return [-2, -1, 0, 1, 2].map((i) => ({ x: geo.x[0] - geo.ty[0] * i * 26, y, z: geo.y[0] + geo.tx[0] * i * 26, yaw: -Math.atan2(geo.ty[0], geo.tx[0]) }));
 }
 
 export function buildPropsMesh(world) {

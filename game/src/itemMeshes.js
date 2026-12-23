@@ -50,7 +50,8 @@ export function markerPole(color) {
 
 export function lamp(color) {
   const m = newMesh();
-  addBox(m, 0, 0, 0, 6, 6, 3, color);
+  addBox(m, 0, 0, 0, 14, 8, 16, [0.1, 0.1, 0.12]);
+  addBox(m, 0, 4.6, 0, 11, 2, 13, color);
   return m;
 }
 

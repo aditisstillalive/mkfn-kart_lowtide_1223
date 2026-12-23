@@ -32,7 +32,7 @@ export function clampCamera(cam) {
 }
 
 export function applyCamera(ctx, cam) {
-  const j = cam.shake > 0 ? cam.shake * 30 : 0;
-  const jx = j * Math.sin(cam.shake * 97), jy = j * Math.cos(cam.shake * 73);
+  const s = cam.shake > 0 ? cam.shake : 0;
+  const jx = s * 30 * Math.sin(s * 97), jy = s * 30 * Math.cos(s * 73);
   ctx.setTransform(cam.zoom, 0, 0, cam.zoom, VIEW_W / 2 - cam.x * cam.zoom + jx, VIEW_H / 2 - cam.y * cam.zoom + jy);
 }

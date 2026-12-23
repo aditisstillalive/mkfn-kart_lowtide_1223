@@ -9,7 +9,6 @@ export function createAiBrain(spec, rng) {
 
 const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
-// Distance along a polyline to the point nearest (x, y), and the polyline's length.
 function alongPath(path, x, y) {
   let best = Infinity, s = 0, run = 0;
   for (let i = 0; i < path.length - 1; i++) {
@@ -22,7 +21,6 @@ function alongPath(path, x, y) {
   return { s, total: run, off: best };
 }
 
-// Which way a bar's crest bends: +1 clockwise (right), -1 left, 0 straight.
 function barBend(path) {
   if (path.length < 3) return 0;
   const [a, b, c] = path;
@@ -70,16 +68,13 @@ export function aiIntent(kart, world, dt) {
 
   let tx, ty;
   if (ai.shortcut && ai.shortcut.step === 0) {
-    // Ride the road to the bar mouth; once there (or past it), follow the crest.
     const [mx, my] = ai.shortcut.bar.path[0], [nx, ny] = ai.shortcut.bar.path[1];
     tx = mx; ty = my;
     const d = Math.hypot(mx - kart.x, my - kart.y);
-    // Brake for a sharp turn-in, to land on the crest.
     if (d < 260 && kart.speed > 290 && Math.abs(wrapAngle(Math.atan2(ny - my, nx - mx) - kart.heading)) > 0.7) intent.brake = 1, intent.throttle = 0;
     if (d < 170 || (mx - kart.x) * (nx - mx) + (my - kart.y) * (ny - my) < 0) ai.shortcut.step = 1;
   }
   if (ai.shortcut && ai.shortcut.step > 0) {
-    // Pure pursuit along the crest: aim a fixed distance ahead of our nearest point on it.
     const along = alongPath(ai.shortcut.bar.path, kart.x, kart.y);
     if (along.s > along.total - 40) ai.shortcut = null;
     else {
@@ -107,13 +102,11 @@ export function aiIntent(kart, world, dt) {
   if (kart.drift.active) intent.drift = carry || (Math.abs(diff) > 0.1 && Math.sign(diff) === kart.drift.dir && kart.drift.tier < 3);
   else if (ai.shortcut && ai.shortcut.step === 0) intent.drift = false; // brake and grip into the mouth
   else if (onCrest && kart.speed > 240) {
-    // Flick into a drift along the bar, leaning the way it bends.
     intent.drift = true;
     const bend = barBend(ai.shortcut.bar.path) || Math.sign(diff) || 1;
     intent.steer = bend * Math.max(0.3, Math.abs(intent.steer));
   } else intent.drift = Math.abs(diff) > 0.38 && kart.speed > 240 && targetDist > 150;
   if (Math.abs(diff) > 1.25 && kart.speed > 220) { intent.brake = 1; intent.throttle = 0; }
-  // Lift for a hairpin coming up, so the kart doesn't slide wide off the causeway into the sea.
   if (!ai.shortcut) {
     const i0 = kart.sampleIdx, i1 = (i0 + 34) % geo.n, i2 = (i0 + 60) % geo.n;
     const bend = Math.max(Math.abs(wrapAngle(Math.atan2(geo.ty[i1], geo.tx[i1]) - Math.atan2(geo.ty[i0], geo.tx[i0]))), Math.abs(wrapAngle(Math.atan2(geo.ty[i2], geo.tx[i2]) - Math.atan2(geo.ty[i0], geo.tx[i0]))));
@@ -122,7 +115,6 @@ export function aiIntent(kart, world, dt) {
   }
   if (intent.brake) intent.throttle = 0;
 
-  // Unstick: back up and turn away if pinned.
   if (ai.reverseT > 0) {
     ai.reverseT -= dt;
     intent.throttle = 0; intent.brake = 1; intent.steer = -Math.sign(diff) || 1; intent.drift = false;
@@ -131,7 +123,6 @@ export function aiIntent(kart, world, dt) {
     if (ai.stuckT > 1.2) { ai.reverseT = 0.8; ai.stuckT = 0; }
   } else ai.stuckT = 0;
 
-  // Some drivers save their item for the right moment.
   if (kart.item && kart.rouletteT <= 0 && !ai.holdItems) {
     ai.holdItem += dt;
     if (ai.holdItem > 0.6 + ai.nerve * 1.6) { intent.fire = true; ai.holdItem = 0; }

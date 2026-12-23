@@ -93,7 +93,6 @@ function updateProgress(world, kart) {
       if (kart.total > cap) { kart.total = cap; kart.sampleIdx = g; kart.missedGate = g; }
     }
   }
-  // Count each sandbar crossed, once per bar per lap.
   const barId = world.field.bar[cellAt(world.field, kart.x, kart.y)];
   if (barId && sandbarOpen(geo.sandbars[barId - 1], world.tide)) {
     const key = `${barId}:${Math.floor(kart.total / geo.length)}`;
@@ -134,14 +133,12 @@ export function stepRace(world, playerIntent, dt) {
     world.countdown -= dt;
     if (Math.ceil(world.countdown) < before && world.countdown > 0) world.events.push({ kind: 'beep' });
     if (world.countdown <= 0) { world.phase = 'racing'; world.events.push({ kind: 'go' }); }
-    // Karts sit on the grid; holding throttle revs the engine only.
     return;
   }
   world.raceTime += dt;
   for (const k of world.karts) {
     k.rouletteT = Math.max(0, k.rouletteT - dt);
     k.itemCooldown = Math.max(0, (k.itemCooldown || 0) - dt);
-    // A finished player hands the wheel to an autopilot for the victory lap.
     if (k.finished && !k.ai) k.ai = createAiBrain(k.spec, makeRng(97));
     let intent = k.ai ? aiIntent(k, world, dt) : playerIntent;
     if (k.finished) intent = { ...intent, fire: false, throttle: 0.6 };

@@ -87,7 +87,7 @@ function updateRace(dt) {
   setEngine(w.player.speed, true);
   if (app.toast) { app.toast.t -= dt; if (app.toast.t <= 0) app.toast = null; }
   // The table slides in just after the player crosses the line; the race finishes behind it.
-  if (w.phase === 'results' || (w.phase === 'finishing' && w.raceTime - w.finishTime > 0.4)) { app.screen = 'results'; setEngine(0, false); status.textContent = `Finished P${w.player.place}`; }
+  if (w.phase === 'results' || (w.phase === 'finishing' && w.raceTime - w.finishTime > 0.4)) { app.screen = 'results'; app.cam.mode = 'finish'; setEngine(0, false); status.textContent = `Finished P${w.player.place}`; }
 }
 
 function updateMenus() {
@@ -140,6 +140,7 @@ function renderShot(name) {
   if (scene.showResults) drawResults(ctx, scene.world);
   else drawHud(ctx, scene.world);
   status.textContent = `Screenshot scene ${name}, ${CAMERA_MODES[scene.cam.mode].label} camera, ${app.view.kind} view`;
+  if (app.view.kind !== '3d') console.error(status.textContent); // shots are 3D only: fail the render
 }
 
 window.addEventListener('keydown', unlockAudio, { once: true });

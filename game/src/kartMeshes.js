@@ -4,10 +4,8 @@ import { hexToRgb } from './math3d.js';
 import { newMesh, addBox, addCone, pushQuad } from './glKit.js';
 
 const TYRE = [0.1, 0.1, 0.12], HUB = [0.78, 0.78, 0.8];
-// A box and its mirror image across the kart's centre line.
 const pair = (m, x, y, z, sx, sy, sz, c) => { addBox(m, x, y, -z, sx, sy, sz, c); addBox(m, x, y, z, sx, sy, sz, c); };
 
-// An octagonal wheel standing on the ground, axle along z.
 function wheel(m, x, z, r, w) {
   const n = 8, side = Math.sign(z) || 1;
   for (let i = 0; i < n; i++) {
@@ -19,14 +17,14 @@ function wheel(m, x, z, r, w) {
   }
 }
 
-// Each driver: a jersey, a face, hair showing at the back and a hat of its own, sized to read
-// from the chase camera behind and above.
+// Drivers: a jersey, a face, hair at the back and a hat of their own.
 const SKIN = [[0.96, 0.78, 0.62], [0.78, 0.55, 0.38], [0.55, 0.36, 0.24]];
 const HATS = {
-  marlow(m, x, y) { // racing helmet: white shell, red crest, dark visor
-    addBox(m, x, y + 10.4, 0, 8.6, 7.6, 8.6, [0.97, 0.97, 0.97]);
-    addBox(m, x - 0.5, y + 14.6, 0, 7, 1.6, 2.4, [0.95, 0.15, 0.1]);
-    addBox(m, x + 3.6, y + 10.6, 0, 1.6, 3, 7, [0.08, 0.1, 0.14]);
+  marlow(m, x, y) { // open-face red racing helmet, white stripe, goggles up
+    const red = [0.95, 0.12, 0.08];
+    [[7.5, 5.2], [12.5, 5.7], [15, 5], [16.8, 3.6], [17.9, 1.4]].reduce(([y0, r0], [y1, r1]) => (addCone(m, x - 1.4, 0, y + y0, y + y1, r0, r1, 16, red), [y1, r1]));
+    addBox(m, x - 1.2, y + 17.2, 0, 7, 1, 2.2, [1, 1, 1]);
+    addBox(m, x + 3.6, y + 14.4, 0, 1.6, 2, 7.6, [0.1, 0.12, 0.16]);
   },
   sunny(m, x, y) { // wide straw sun hat with a red band
     addCone(m, x, 0, y + 13.4, y + 14.2, 10, 10, 14, [0.95, 0.82, 0.45]);
@@ -62,6 +60,7 @@ function driver(m, x, y, id, suit, skin, hair) {
   pair(m, x + 3, y + 5, 4.5, 6, 2, 2, suit);
   pair(m, x + 6.2, y + 5, 4.5, 1.6, 2.2, 2.2, skin); // hands on the wheel
   addBox(m, x, y + 10, 0, 7, 7, 7, skin);
+  pair(m, x + 3.6, y + 10.8, 1.7, 0.4, 1.8, 1.2, [0.08, 0.08, 0.1]);
   addBox(m, x - 3.2, y + 10.6, 0, 1.4, 6.4, 7.4, hair);
   HATS[id]?.(m, x, y);
 }

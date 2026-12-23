@@ -7,7 +7,7 @@ import { sandbarOpen } from './tide.js';
 function kartScreenSpots(world, frame, w, h) {
   return world.karts.map((k) => {
     const y = frame.standY(k.x, k.y);
-    return { k, body: projectPoint(frame.vp, k.x, y + 10, k.y, w, h), top: projectPoint(frame.vp, k.x, y + 42, k.y, w, h) };
+    return { k, body: projectPoint(frame.vp, k.x, y + 10, k.y, w, h), top: projectPoint(frame.vp, k.x, y + 60, k.y, w, h) };
   }).filter((s) => s.body && s.top);
 }
 
@@ -38,7 +38,7 @@ export function drawSceneLabels(ctx, world, frame) {
     ctx.font = `900 ${size}px system-ui, sans-serif`;
     const w = ctx.measureText(label).width + size * 1.3;
     if (s.x < -200 || s.x > W + 200) continue;
-    s.x = Math.max(w / 2 + 8, Math.min(W - w / 2 - 8, s.x)); // the whole board on screen, off every kart
+    s.x = Math.max(w / 2 + 48, Math.min(W - w / 2 - 48, s.x)); // the whole board on screen, off every kart
     const hit = (r) => s.x - w / 2 < r.x1 && s.x + w / 2 > r.x0 && s.y - size < r.y1 && s.y + size > r.y0;
     for (let n = 0; n < 40 && bodies.some(hit); n++) s.y += 6;
     if (Object.values(HUD_PANELS).some((p) => hit({ x0: p.x, x1: p.x + p.w, y0: p.y, y1: p.y + p.h }))) continue;

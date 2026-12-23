@@ -4,7 +4,7 @@
 import { SOLID_VS, SOLID_FS, WATER_VS, WATER_FS, POINTS_VS, POINTS_FS } from './shaders3d.js';
 import { compileProgram, uploadMesh, drawMesh, drawMeshRanges, bindAttribute } from './glKit.js';
 import { boxVisible, visibleRanges, splitByRegion } from './culling.js';
-import { placeModel, IDENTITY, hexToRgb } from './math3d.js';
+import { placeModel, IDENTITY, hexToRgb, projectPoint } from './math3d.js';
 import { HEIGHT_SCALE, GRID_STEP, gridSize, gridIndices, buildTerrainMesh } from './terrainMesh.js';
 import { buildWaterSheet, buildSeaSkirt } from './waterMesh.js';
 import { buildRoadMesh } from './roadMesh.js';
@@ -35,7 +35,7 @@ export function createScene3d(canvas) {
     shadow: up(pieces.unitDisc([0, 0, 0, 1])), disc: up(pieces.unitDisc([1, 1, 1, 1])),
     dashed: up(pieces.unitRing([1, 1, 1, 1], 0.88, 10)),
   };
-  const karts = new Map();
+  const karts = new Map(), skies = new Map();
   const courses = new Map();
   const trails = createTrails(gl);
   const pointBufs = { pos: gl.createBuffer(), col: gl.createBuffer(), size: gl.createBuffer() };
@@ -47,7 +47,6 @@ export function createScene3d(canvas) {
     const { gw, gh } = gridSize(field);
     const { idx, tiles } = gridIndices(gw, gh, GRID_STEP * field.cell);
     const terrain = uploadMesh(gl, buildTerrainMesh(field, track.time, idx));
-    // Road and scenery in 600-unit pieces, each skipped when its box is off screen.
     const pieces = (mesh) => splitByRegion(mesh, 600).map((r) => ({ mesh: uploadMesh(gl, r.mesh), box: [r.box[0] - 4, r.box[1] - 4, r.box[2] - 4, r.box[3] + 4, r.box[4] + 4, r.box[5] + 4] }));
     const sheet = buildWaterSheet(field), skirt = buildSeaSkirt(field);
     const waterBuf = (w, index) => {
@@ -80,7 +79,6 @@ export function createScene3d(canvas) {
     return karts.get(spec.id);
   }
 
-  // Height a kart or item stands at: the sand, or just under the water.
   const standY = (world, x, y) => Math.max(heightAt(world.field, x, y), world.tide.level - 0.06) * HEIGHT_SCALE;
 
   function render(world, cam) {
@@ -91,19 +89,13 @@ export function createScene3d(canvas) {
     const ranges = visibleRanges(vp, course.tiles);
     const rangeTris = ranges.reduce((n, r) => n + r[1] / 3, 0);
     gl.viewport(0, 0, W, H);
-    const deep = pal.deep.map((v) => v / 255);
-    gl.clearColor(deep[0], deep[1], deep[2], 1);
+    gl.clearColor(...pal.haze, 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.enable(gl.DEPTH_TEST);
     gl.disable(gl.BLEND);
-    gl.depthMask(true);
-
     gl.useProgram(solid.program);
     const l = Math.hypot(...pal.sunDir);
-    gl.uniformMatrix4fv(solid.loc.uVP, false, vp);
     gl.uniform3fv(solid.loc.uLight, pal.sunDir.map((v) => v / l));
     gl.uniform3fv(solid.loc.uSun, pal.sun);
-    gl.uniform3fv(solid.loc.uEye, eye);
     gl.uniform3fv(solid.loc.uHaze, pal.haze);
     const draw = (mesh, model = IDENTITY, opts = {}) => {
       gl.uniformMatrix4fv(solid.loc.uModel, false, model);
@@ -116,6 +108,24 @@ export function createScene3d(canvas) {
       stats.tris += opts.ranges ? rangeTris : mesh.count / 3;
     };
     const drawPieces = (list) => { for (const p of list) if (boxVisible(vp, p.box)) draw(p.mesh); };
+    // Sky from the horizon up, drawn straight in clip space: haze fading up to a deeper blue.
+    const fx = cam.x - eye[0], fz = cam.y - eye[2], fl = Math.hypot(fx, fz) || 1;
+    const hz = projectPoint(vp, eye[0] + fx / fl * 11000, 0, eye[2] + fz / fl * 11000, W, H), hy = hz ? 1 - 2 * hz.y / H : -2;
+    if (hy < 1) {
+      if (!skies.has(pal)) {
+        const top = [...pal.haze.map((v, i) => v * [0.5, 0.72, 1.05][i]), 1], low = [...pal.haze, 1];
+        skies.set(pal, up({ pos: [-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 0, 0, 1, 1, 0, -1, 1, 0], nrm: Array(18).fill(0), col: [low, low, top, low, top, top].flat() }));
+      }
+      gl.uniformMatrix4fv(solid.loc.uVP, false, IDENTITY);
+      gl.uniform3fv(solid.loc.uEye, [0, 0, 0]);
+      gl.disable(gl.DEPTH_TEST);
+      gl.depthMask(false);
+      draw(skies.get(pal), placeModel(0, hy, 0, 0, 1, 1.01 - hy, 1), { lit: 0 });
+    }
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthMask(true);
+    gl.uniformMatrix4fv(solid.loc.uVP, false, vp);
+    gl.uniform3fv(solid.loc.uEye, eye);
 
     draw(course.terrain, IDENTITY, { ranges });
     gl.enable(gl.POLYGON_OFFSET_FILL);
@@ -128,7 +138,6 @@ export function createScene3d(canvas) {
       const mesh = sandbarOpen(bar, world.tide) ? P.poleOpen : P.poleShut;
       for (const [x, y, z] of course.poles[i]) draw(mesh, placeModel(x, y, z, 0.5));
     });
-    // Start lights: red lamps count down, all green at the go.
     const lit = world.phase === 'countdown' ? Math.min(5, Math.floor((3 - world.countdown) / 0.6) + 1) : 0;
     const green = world.phase !== 'countdown' && world.raceTime < 1.5;
     course.lights.forEach((s, i) => draw(green ? P.lampGreen : i < lit ? P.lampRed : P.lampOff, placeModel(s.x, s.y, s.z, s.yaw), { lit: green || i < lit ? 0 : 1 }));
@@ -144,7 +153,6 @@ export function createScene3d(canvas) {
         draw(P.anchor, placeModel(h.x, standY(world, h.x, h.y) + Math.sin(p * Math.PI) * 140, h.y, h.landed ? 0.4 : world.time * 6, 1.8));
       }
       if (h.kind === 'gull') {
-        // Circles high over its target, spirals down onto it, then climbs away after the strike.
         const p = Math.min(1, h.t / h.warn), after = Math.max(0, h.t - h.warn), a = Math.min(h.t, h.warn) * 4.5, rad = 110 * (1 - p) + after * 160;
         const gx = h.x + Math.cos(a) * rad, gz = h.y + Math.sin(a) * rad;
         draw(P.gull, placeModel(gx, standY(world, h.x, h.y) + 22 + 170 * (1 - p) * (1 - p) + after * 260, gz, -a - Math.PI / 2, 2.2, 2.2, 2.2, (1 - p) * 0.5));
@@ -158,7 +166,6 @@ export function createScene3d(canvas) {
       draw(kartMesh(k.spec), placeModel(k.x, y, k.y, yaw, KS, KS, KS, roll), { tint: flash });
     }
 
-    // Translucent passes, then particles.
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);
@@ -230,7 +237,7 @@ export function createScene3d(canvas) {
     if (!list.length) return;
     const n = list.length;
     if (n > ptSize.length) { ptSize = new Float32Array(n * 2); ptPos = new Float32Array(n * 6); ptCol = new Float32Array(n * 8); }
-    const pos = ptPos, col = ptCol, size = ptSize; // scratch, reused frame to frame
+    const pos = ptPos, col = ptCol, size = ptSize;
     list.forEach((p, i) => {
       const f = Math.max(0, 1 - p.t / p.life);
       const lift = p.kind === 'spray' ? 5 + (1 - f) * 16 : p.kind === 'star' ? 26 : 5;

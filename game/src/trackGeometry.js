@@ -130,8 +130,8 @@ function describeSandbar(geo, bar) {
 // A starting slot: two staggered columns behind the line.
 export function gridSlot(geo, slot) {
   const row = Math.floor(slot / 2), col = slot % 2;
-  const s = -(46 + row * 62 + col * 26);
+  const s = -(46 + row * 84 + col * 34);
   const p = sampleAt(geo, s + geo.length);
-  const off = (col === 0 ? -1 : 1) * geo.halfWidth * 0.36;
+  const off = (col === 0 ? -1 : 1) * geo.halfWidth * 0.48;
   return { x: p.x - p.ty * off, y: p.y + p.tx * off, heading: Math.atan2(p.ty, p.tx), s };
 }

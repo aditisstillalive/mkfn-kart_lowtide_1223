@@ -20,8 +20,8 @@ void main() {
   float d = max(dot(n, uLight), 0.0);
   vec3 c = mix(vC.rgb, uTint.rgb, uTint.a);
   c *= mix(vec3(1.0), vec3(0.5) + uSun * 0.66 * d, uLit);
-  float f = smoothstep(1300.0, 3400.0, length(vW - uEye));
-  gl_FragColor = vec4(mix(c, uHaze, f * 0.7), vC.a * uAlpha);
+  float r = length(vW - uEye), f = smoothstep(1300.0, 3400.0, r) * 0.7 + smoothstep(3400.0, 9000.0, r) * 0.3;
+  gl_FragColor = vec4(mix(c, uHaze, f), vC.a * uAlpha);
 }`;
 
 export const WATER_VS = `
@@ -55,8 +55,8 @@ void main() {
   foam = max(foam, breakers);
   c = mix(c, vec3(0.97, 1.0, 0.99), foam * 0.9);
   float a = max(mix(0.45, 0.94, min(1.0, e * 1.4)), foam * 0.95);
-  float f = smoothstep(1300.0, 3400.0, length(vW - uEye));
-  gl_FragColor = vec4(mix(c, uHaze, f * 0.7), a);
+  float r = length(vW - uEye), f = smoothstep(1300.0, 3400.0, r) * 0.7 + smoothstep(3400.0, 9000.0, r) * 0.3;
+  gl_FragColor = vec4(mix(c, uHaze, f), a);
 }`;
 
 export const POINTS_VS = `

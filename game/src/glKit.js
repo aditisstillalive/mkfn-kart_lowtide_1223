@@ -29,7 +29,6 @@ export function newMesh() {
   return { pos: [], nrm: [], col: [] };
 }
 
-// Append one mesh to another, moved by (dx, dy, dz) and turned by yaw about the vertical.
 export function appendMesh(into, m, dx = 0, dy = 0, dz = 0, yaw = 0, scale = 1) {
   const c = Math.cos(yaw), s = Math.sin(yaw);
   for (let i = 0; i < m.pos.length; i += 3) {
@@ -59,7 +58,6 @@ export function pushQuad(m, a, b, c, d, color, normal) {
   pushTri(m, a, c, d, color, normal);
 }
 
-// An axis-aligned box centred at (cx, cy, cz) with size (sx, sy, sz); model axes x forward, y up.
 export function addBox(m, cx, cy, cz, sx, sy, sz, color) {
   const x0 = cx - sx / 2, x1 = cx + sx / 2, y0 = cy - sy / 2, y1 = cy + sy / 2, z0 = cz - sz / 2, z1 = cz + sz / 2;
   pushQuad(m, [x0, y1, z0], [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], color, [0, 1, 0]);
@@ -69,7 +67,6 @@ export function addBox(m, cx, cy, cz, sx, sy, sz, color) {
   pushQuad(m, [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [x1, y0, z0], color, [0, 0, -1]);
 }
 
-// A tapered prism along y: an n-sided ring of radius r0 at y0 narrowing to r1 at y1.
 export function addCone(m, cx, cz, y0, y1, r0, r1, n, color, capColor = color) {
   for (let i = 0; i < n; i++) {
     const a0 = (i / n) * Math.PI * 2, a1 = ((i + 1) / n) * Math.PI * 2;
@@ -105,7 +102,6 @@ export function bindAttribute(gl, loc, buffer, size) {
   gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
 }
 
-// Draws only the given [start, count] index ranges of an indexed mesh.
 export function drawMeshRanges(gl, prog, mesh, ranges) {
   bindAttribute(gl, prog.loc.aPos, mesh.pos, 3);
   bindAttribute(gl, prog.loc.aNrm, mesh.nrm, 3);

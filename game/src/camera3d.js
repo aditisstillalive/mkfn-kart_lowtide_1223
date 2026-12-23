@@ -1,28 +1,27 @@
-// The race camera, looking north: CHASE, TIDE VIEW (C), START on the grid.
+// The race camera: CHASE and TIDE VIEW look north, LOW swings behind the kart (C); START on the grid.
 
 import { perspective, lookAt, multiply } from './math3d.js';
 import { heightAt } from './heightfield.js';
 
 export const CAMERA_MODES = {
   chase: { label: 'CHASE', dist: 330, pitch: 0.58, lead: 0.2, ahead: 40, wideDist: 520, widePitch: 0.7 },
+  low: { label: 'LOW', dist: 250, pitch: 0.24, lead: 0.05, ahead: 30, turn: Math.PI, swing: 0.9 }, // behind, swung out in a drift
   tide: { label: 'TIDE VIEW', dist: 800, pitch: 0.74, lead: 0.32, ahead: 110 },
-  start: { label: 'START', dist: 540, pitch: 0.48 }, // countdown only; C never selects it
+  start: { label: 'START', dist: 520, pitch: 0.34 }, // countdown only; C never selects it
+  finish: { label: 'FINISH', dist: 420, pitch: 0.2, lead: 0, ahead: -90, turn: 0.5 }, // after the line, looking back
 };
-const PLAY_MODES = ['chase', 'tide'];
+const PLAY_MODES = ['chase', 'low', 'tide'];
 const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-// The height the camera aims at over a point: the sand, or the sea where it covers it.
 export const groundUnder = (world, p) => Math.max(heightAt(world.field, p.x, p.y), world.tide.level) * 80;
 
-// The countdown camera: behind the grid and off to one side, looking up the road at the karts and
-// the lights on the arch. At the go it hands over to the chosen mode and swings round behind.
+// The countdown camera, off to one side of the grid; at the go it swings into the chosen mode.
 export function startCamera3d(world, then) {
   const g = world.geo, k = world.player, tx = g.tx[0], ty = g.ty[0];
   const x = (k.x + g.x[0]) / 2, y = (k.y + g.y[0]) / 2;
-  return { mode: 'start', then, x, y, h: groundUnder(world, { x, y }), dist: 540, pitch: 0.48, yaw: wrapAngle(Math.atan2(-tx, -ty) + 0.62 * Math.sign(tx || 1)), shake: 0, shakeT: 0 };
+  return { mode: 'start', then, x, y, h: groundUnder(world, { x, y }), dist: 520, pitch: 0.34, yaw: wrapAngle(Math.atan2(-tx, -ty) + 1.05 * Math.sign(tx || 1)), shake: 0, shakeT: 0 };
 }
 
-// How far CHASE pulls back (0..1) near a sandbar, to show both legs it bridges, or at the finish,
-// to show the chasers; at a bar it also tilts down onto the crest.
+// How far CHASE pulls back (0..1) near a sandbar or the finish; at a bar it also tilts down.
 export function cameraPullBack(world, kart) {
   const near = (x, y) => Math.min(1, Math.max(0, 1 - (Math.hypot(kart.x - x, kart.y - y) - 140) / 320));
   let bar = 0, line = 0;
@@ -39,17 +38,18 @@ export function createCamera3d(kart, mode = 'chase') {
   return cam;
 }
 
-// The aim point: ahead of the kart's nose, led along its velocity.
+const facing = (kart) => (kart.spinT > 0 ? kart.spinFrom : kart.heading); // a spin doesn't whirl the camera
 function aimAt(kart, m) {
-  const h = kart.spinT > 0 ? kart.spinFrom : kart.heading; // a spinning kart doesn't whirl the camera
+  const h = facing(kart);
   return [kart.x + kart.vx * m.lead + Math.cos(h) * m.ahead, kart.y + kart.vy * m.lead + Math.sin(h) * m.ahead];
 }
+const yawFor = (kart, m, e = facing(kart) + m.turn + (kart.drift.active ? kart.drift.dir * (m.swing ?? 0) : 0)) => (m.turn == null ? 0 : Math.atan2(Math.cos(e), Math.sin(e)));
 
-// Where the camera comes to rest behind a kart moving steadily.
 export function settleCamera3d(cam, kart, groundH = 0, pull) {
   const m = CAMERA_MODES[cam.mode];
   [cam.x, cam.y] = aimAt(kart, m);
   cam.h = groundH;
+  cam.yaw = yawFor(kart, m);
   [cam.dist, cam.pitch] = wanted(m, pull);
 }
 
@@ -63,7 +63,7 @@ export function followCamera3d(cam, kart, dt, groundH = 0, pull) {
   cam.h += (groundH - cam.h) * k;
   cam.dist += (dist - cam.dist) * z;
   cam.pitch += (pitch - cam.pitch) * z;
-  cam.yaw -= cam.yaw * z;
+  cam.yaw += wrapAngle(yawFor(kart, m) - cam.yaw) * z;
   cam.shake = Math.max(0, cam.shake - dt);
   cam.shakeT += dt;
 }
@@ -77,7 +77,6 @@ export function shakeCamera3d(cam, seconds) {
   cam.shake = Math.max(cam.shake, seconds);
 }
 
-// View-projection matrix and eye position for a canvas of w x h.
 export function cameraMatrix(cam, w, h) {
   const s = cam.shake > 0 ? cam.shake * 14 : 0;
   const tx = cam.x + Math.sin(cam.shakeT * 61) * s, tz = cam.y + Math.cos(cam.shakeT * 53) * s;

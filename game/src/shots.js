@@ -39,7 +39,7 @@ function lookThrough(world, cam) {
   const panels = Object.values(HUD_PANELS);
   const covered = (p, pad) => !p || p.x < pad || p.x > VIEW_W - pad || p.y < pad || p.y > VIEW_H - pad
     || panels.some((r) => p.x > r.x - pad && p.x < r.x + r.w + pad && p.y > r.y - pad && p.y < r.y + r.h + pad);
-  const spots = world.karts.map((k) => ({ k, body: at(k.x, k.y), tag: at(k.x, k.y, 44) }));
+  const spots = world.karts.map((k) => ({ k, body: at(k.x, k.y), tag: at(k.x, k.y, 62) }));
   const inFrame = (p, m) => p && p.x > -m && p.x < VIEW_W + m && p.y > -m && p.y < VIEW_H + m;
   const shown = spots.filter((s) => inFrame(s.body, 40));
   let bad = 0, minGap = Infinity;
@@ -72,7 +72,7 @@ function bestMoment(seeds, start, seconds, score, act = () => {}) {
 }
 
 export const SCENES = {
-  // Gullwing lap 2, low tide: mid-drift on the open bar, boosting, rivals close.
+  // Gullwing lap 2, LOW camera: the hero mid-drift on the open bar, boosting, rivals near.
   cover() {
     const start = (seed) => {
       const w = createRace({ trackIndex: 0, playerKart: 0, seed, allAi: true });
@@ -83,7 +83,6 @@ export const SCENES = {
       hand(w.player, 'clam', 3);
       return w;
     };
-    // The player fires one clam once the drift on the bar has reached a tier.
     const act = (w) => {
       const p = w.player;
       if (!w.clamFired && p.drift.tier >= 1 && onBar(w, p, 0)) { useItem(p, w); w.clamFired = true; }
@@ -91,32 +90,34 @@ export const SCENES = {
     const score = (w) => {
       const p = w.player, bar = w.geo.sandbars[0];
       if (!onBar(w, p, 0) || !p.drift.active || p.surface !== 'hard') return -Infinity;
-      const view = lookThrough(w, playCamera(w, 'chase'));
-      const ends = [bar.path[0], bar.path[2]].map(([x, y]) => view.at(x, y, 0));
-      const legs = ends.filter((e) => e && e.x > 40 && e.x < VIEW_W - 40).length;
-      const close = view.shown.filter((s) => s.k !== p && Math.hypot(s.body.x - view.player.x, s.body.y - view.player.y) < 330).length;
+      const view = lookThrough(w, playCamera(w, 'low')), me = view.player;
       const mid = Math.hypot(p.x - bar.path[1][0], p.y - bar.path[1][1]);
-      return p.drift.tier * 30 + (p.boostT > 0 ? 40 : 0) + (p.item ? 10 : 0) + legs * 25 + Math.min(3, close) * 12 - mid / 3
-        - view.bad * 40 - (view.minGap < 90 ? 60 : 0) - Math.abs(view.player.x - VIEW_W / 2) / 20;
+      if (mid > 160 || !(p.boostT > 0) || view.shown.some((s) => s.k !== p && s.body.depth < me.depth * 1.1)) return -Infinity;
+      const rivals = view.shown.filter((s) => s.k !== p && !view.covered(s.body, 90) && Math.hypot(s.body.x - me.x, s.body.y - me.y) > 240);
+      const cut = w.karts.map((k) => view.at(k.x, k.y)).filter((b) => b && b.depth < 1500 && Math.abs(b.x - VIEW_W / 2) > VIEW_W / 2 - 80 && Math.abs(b.x - VIEW_W / 2) < VIEW_W / 2 + 300).length;
+      const gap = (s) => s.k.total - p.total;
+      const near = rivals.filter((s) => Math.abs(gap(s)) < 200 && s.body.depth < me.depth * 1.4).length, ahead = rivals.some((s) => gap(s) >= 200 && s.body.y > 220);
+      const third = Math.min(Math.abs(me.x - VIEW_W / 3), Math.abs(me.x - VIEW_W * 2 / 3));
+      return p.drift.tier * 30 + (p.boostT > 0 ? 40 : 0) + Math.min(2, near) * 60 + (ahead ? 50 : 0) - third / 4
+        - cut * 50 - view.bad * 15 - Math.abs(me.y - VIEW_H * 0.6) / 6 - mid / 3;
     };
-    const world = bestMoment([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], start, 4, score, act);
-    return { world, cam: playCamera(world, 'chase') };
+    const world = bestMoment([...Array(24).keys()].map((i) => i + 1), start, 4, score, act);
+    return { world, cam: playCamera(world, 'low') };
   },
-  // Same corner, lap 1 high tide, CHASE camera: a rival who gambled on the drowned bar wallowing
-  // in the breakers, and a gull from the kart behind striking the player, who spins.
+  // Lap 1 high tide, CHASE camera: a rival bogged on the drowned bar, a gull striking the player.
   high() {
     const start = (seed) => {
       const w = createRace({ trackIndex: 0, playerKart: 0, seed, allAi: true });
       const bar = w.geo.sandbars[0];
       if (!runUntil(w, (r) => lapIndex(r, r.player) === 0 && r.player.sampleIdx > bar.exitIdx - 150 - (seed % 4) * 10, 60)) return null;
-      // The rival nearest the bar's mouth gambles on the drowned crest.
       const [mx, my] = bar.path[0];
       w.gambler = w.karts.filter((k) => k !== w.player).sort((a, b) => Math.hypot(a.x - mx, a.y - my) - Math.hypot(b.x - mx, b.y - my))[0];
       w.gambler.ai.shortcut = { bar, step: 1 };
+      w.player.ai.holdItems = true;
+      hand(w.player, 'anchor', 1);
       w.barRef = bar;
       return w;
     };
-    // Coming up the U's far leg, the kart behind the player sends a gull at them.
     const act = (w) => {
       const p = w.player;
       if (w.gullSent || p.sampleIdx < w.barRef.exitIdx - 100) return;
@@ -127,14 +128,15 @@ export const SCENES = {
     const score = (w) => {
       const g = w.hazards.find((h) => h.kind === 'gull');
       if (!g || g.target !== w.player || g.t < g.warn + 0.04 || g.t > g.warn + 0.3 || !(g.target.spinT > 0)) return -Infinity;
-      const view = lookThrough(w, playCamera(w, 'chase'));
+      const view = lookThrough(w, playCamera(w, 'chase')), crest = view.at(...w.barRef.path[1], 0);
       const hit = view.shown.find((s) => s.k === g.target);
       const gam = view.shown.find((s) => s.k === w.gambler);
       if (!hit || view.covered(hit.body, 40)) return -Infinity;
       const bogged = gam && onBar(w, w.gambler, 0) && w.gambler.surface === 'deep' && !view.covered(gam.body, 40) ? 120 : 0;
       const centred = Math.hypot(hit.body.x - VIEW_W / 2, hit.body.y - VIEW_H / 2) / 8;
       const offRoad = w.player.surface === 'deep' || w.player.surface === 'shallow' ? 120 : 0;
-      return 100 + bogged - centred - offRoad - view.bad * 40 - (view.minGap < 90 ? 50 : 0);
+      const bar = crest && crest.x > 300 && crest.x < VIEW_W - 300 && crest.y > 200 ? 80 : 0;
+      return 100 + bogged + bar - centred - offRoad - view.bad * 40 - (view.minGap < 90 ? 50 : 0);
     };
     const world = bestMoment([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], start, 6, score, act);
     return { world, cam: playCamera(world, 'chase') };
@@ -145,10 +147,8 @@ export const SCENES = {
     runUntil(world, (w) => w.countdown < 1.5);
     return { world, cam: startCamera3d(world, 'chase') };
   },
-  // Lighthouse Spit at sunset, CHASE camera: just past the line in first, the arch and chequers
-  // behind, rivals chasing, the lighthouse beyond, and the results column sliding in.
+  // Lighthouse Spit at sunset, FINISH camera: rivals chasing under the arch, the whole lighthouse.
   finish() {
-    // Seeds (and player skill) with close finishes.
     const start = ([seed, skill]) => {
       const w = createRace({ trackIndex: 2, playerKart: 0, seed, allAi: true });
       for (const k of w.karts) k.ai.skill = 1;
@@ -158,13 +158,13 @@ export const SCENES = {
     };
     const score = (w) => {
       if (w.raceTime - w.finishTime < 0.4) return -Infinity;
-      const view = lookThrough(w, playCamera(w, 'chase'));
-      const line = view.at(w.geo.x[0], w.geo.y[0], 0), tower = view.at(1100, 1822, 160);
+      const view = lookThrough(w, playCamera(w, 'finish'));
+      const line = view.at(w.geo.x[0], w.geo.y[0], 0), ends = [0, 152].map((h) => view.at(1100, 1822, h));
+      if (!line || ends.some((e) => !e || e.y < 15 || e.x < 40 || e.x > 900)) return -Infinity;
       const behind = view.shown.filter((s) => s.k !== w.player && !view.covered(s.body, 20)).length;
-      const past = line ? Math.max(0, Math.min(200, view.player.x - line.x)) / 2 : 0; // clear of the arch
-      return behind * 40 + past + (line && line.x > 120 && line.x < 520 ? 80 : 0) + (tower && tower.y > 10 && tower.x < 930 ? 40 : 0) - view.bad * 20 - (view.minGap < 90 ? 40 : 0);
+      return behind * 40 + (line.x > 120 && line.x < 880 ? 80 : 0) - view.bad * 20 - (view.minGap < 90 ? 40 : 0);
     };
-    const world = bestMoment([[11, 0.93], [28, 0.93], [11, 0.9]], start, 0.8, score);
-    return { world, cam: playCamera(world, 'chase'), showResults: true };
+    const world = bestMoment([[5, 1], [32, 1], [6, 0.96], [9, 0.96], [11, 1]], start, 2.5, score);
+    return { world, cam: playCamera(world, 'finish'), showResults: true };
   },
 };

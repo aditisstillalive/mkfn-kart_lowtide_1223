@@ -98,7 +98,6 @@ function spectator(rng) {
   return m;
 }
 
-// Pillars and a banner beam over the line; its lamps are drawn live.
 function startArchFrame(geo) {
   const hw = geo.halfWidth + 14;
   const m = newMesh(), y0 = geo.roadH[0] * HEIGHT_SCALE;
@@ -115,7 +114,6 @@ function startArchFrame(geo) {
   return m;
 }
 
-// The five start lamps on the beam, in world space.
 export function startLightSpots(geo) {
   const y = geo.roadH[0] * HEIGHT_SCALE + 92;
   return [-2, -1, 0, 1, 2].map((i) => ({ x: geo.x[0] - geo.ty[0] * i * 26, y, z: geo.y[0] + geo.tx[0] * i * 26, yaw: -Math.atan2(geo.ty[0], geo.tx[0]) }));
@@ -127,7 +125,6 @@ export function buildPropsMesh(world) {
   const out = newMesh();
   const ground = (x, z) => heightAt(field, x, z) * HEIGHT_SCALE;
   const offRoad = (x, z, d) => field.roadDist[Math.floor(z / field.cell) * field.w + Math.floor(x / field.cell)] > d;
-  // Grass and palms wherever the sand rises into dunes.
   for (let tries = 0, grass = 0, palms = 0; tries < 30000 && (grass < 520 || palms < 16); tries++) {
     const x = rng.range(20, WORLD_W - 20), z = rng.range(20, WORLD_H - 20), h = heightAt(field, x, z);
     if (h < 0.98 || !offRoad(x, z, geo.halfWidth + 24)) continue;
@@ -159,7 +156,6 @@ export function buildPropsMesh(world) {
       appendMesh(out, spectator(rng), x + rng.range(-2, 2), deck, z, face);
     }
   }
-  // The pier runs from the road's edge out over the water.
   const pj = Math.floor(geo.n * 0.05);
   for (let k = 0; k < 22; k++) {
     const off = away * (geo.halfWidth + 16 + k * 14);
@@ -169,7 +165,6 @@ export function buildPropsMesh(world) {
     for (const s of [-1, 1]) addBox(plank, 0, -30, s * 13, 3, 60, 3, DARK_WOOD);
     appendMesh(out, plank, x, Math.max(0.86 * HEIGHT_SCALE, Math.min(ground(x, z), geo.roadH[pj] * HEIGHT_SCALE) + 1), z, -Math.atan2(geo.tx[pj] * away, -geo.ty[pj] * away));
   }
-  // The wreck: the lowest open flat well away from the road.
   let best = null;
   for (let t = 0; t < 4000; t++) {
     const x = rng.range(300, WORLD_W - 300), z = rng.range(300, WORLD_H - 300), h = heightAt(field, x, z);

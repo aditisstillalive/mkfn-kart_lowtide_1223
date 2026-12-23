@@ -22,8 +22,11 @@ def main():
     paths = ['/' + s['query'] for s in scenes]
     cmd = ['node', os.path.expanduser('~/.makefun/judge-check.mjs'), os.path.join(ROOT, 'game'), *paths,
            '--shots', tmp, '--wait', '9000']
-    if subprocess.call(cmd) != 0:
-        sys.exit('judge-check failed: screenshots not updated')
+    # A stale DISPLAY (a dead X forward) sends Chromium's GPU process there and the game falls back
+    # to the top-down view; a shot not drawn in 3D logs a console error, which fails judge-check.
+    env = {k: v for k, v in os.environ.items() if k != 'DISPLAY'}
+    if subprocess.call(cmd, env=env) != 0:
+        sys.exit('judge-check failed (or a shot was not drawn in 3D): screenshots not updated')
     out_dir = os.path.join(ROOT, 'screenshots')
     for old in os.listdir(out_dir):
         os.remove(os.path.join(out_dir, old))

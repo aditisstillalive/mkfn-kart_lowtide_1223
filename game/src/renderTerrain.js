@@ -40,7 +40,9 @@ export function createTerrainLayers(world) {
       // Dune grass blends in by height, so island edges stay soft when scaled up.
       const tDune = Math.max(0, Math.min(1, (H[k] - 0.95) / 0.2)) * (0.6 + 0.4 * n);
       if (tDune > 0) base = base.map((v, i) => v + (pal.dune[i] - v) * tDune);
-      else if (H[k] < 0.32) base = base.map((v) => v * 0.78);
+      // Low flats darken gradually (no hard step where the threshold falls).
+      const low = Math.max(0, Math.min(1, (0.38 - H[k]) / 0.12));
+      if (tDune <= 0 && low > 0) base = base.map((v) => v * (1 - 0.22 * low * low * (3 - 2 * low)));
       const f = shade * ripple * (0.93 + 0.12 * n);
       img.data[k * 4] = Math.min(255, base[0] * f);
       img.data[k * 4 + 1] = Math.min(255, base[1] * f);

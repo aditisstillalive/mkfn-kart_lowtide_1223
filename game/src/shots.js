@@ -93,7 +93,7 @@ export const SCENES = {
     const bar = world.geo.sandbars[0];
     const cam = createCamera(bar.path[1][0] + CAM_DX, bar.path[1][1] + 30);
     cam.zoom = CAM_ZOOM;
-    return { world, cam };
+    return { world, cam, view3d: { x: bar.path[1][0] + 60, y: bar.path[1][1] - 20, dist: 820 } };
   },
   // High-tide lap 1, same corner: the bar is drowned, the pack takes the long way round the U.
   high() {
@@ -159,7 +159,7 @@ export const SCENES = {
     const world = play(best.seed, (w, step) => (step === best.step ? 'stop' : null));
     const cam = createCamera(cx, cy);
     cam.zoom = CAM_ZOOM;
-    return { world, cam };
+    return { world, cam, view3d: { x: cx + 20, y: cy - 50, dist: 820 } };
   },
   // The start grid on Saltmarsh Sprint mid-countdown, the first pickup row lined up ahead.
   grid() {

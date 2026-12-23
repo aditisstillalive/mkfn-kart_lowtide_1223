@@ -12,6 +12,7 @@ import { renderRace } from './renderScene.js';
 import { drawTitle, drawPause, drawResults, hitButton } from './menu.js';
 import { buildTrackGeometry } from './trackGeometry.js';
 import { unlockAudio, setEngine, blip } from './audio.js';
+import { renderShot3d } from './view3d.js';
 import { SCENES } from './shots.js';
 
 const canvas = document.getElementById('game');
@@ -129,6 +130,11 @@ function frame(now) {
 
 function renderShot(name) {
   const scene = SCENES[name] ? SCENES[name]() : SCENES.cover();
+  if (new URLSearchParams(location.search).get('view') === '3d' && scene.view3d) {
+    renderShot3d(ctx, scene);
+    status.textContent = `Screenshot scene ${name} (tilted view)`;
+    return;
+  }
   const layers = createTerrainLayers(scene.world);
   renderRace(ctx, scene.world, layers, scene.cam, { hud: !scene.showResults });
   if (scene.showResults) drawResults(ctx, scene.world);

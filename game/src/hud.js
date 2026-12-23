@@ -34,15 +34,17 @@ export function formatTime(t) {
   return `${m}:${s.toFixed(2).padStart(5, '0')}`;
 }
 
-export function drawHud(ctx, world) {
+// slim: the tilted view keeps place/lap, item, drift, map and the tide banner, and drops the
+// standings table and the tide gauge so the scene has room.
+export function drawHud(ctx, world, slim = false) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   const p = world.player;
   drawPlaceAndLap(ctx, world, p);
-  drawStandings(ctx, world);
+  if (!slim) drawStandings(ctx, world);
   drawItemSlot(ctx, p, world.time);
   drawDriftMeter(ctx, p);
   drawMapAndForecast(ctx, world);
-  drawTideGauge(ctx, world);
+  if (!slim) drawTideGauge(ctx, world);
   drawBanner(ctx, world);
   if (world.phase === 'countdown') drawCountdown(ctx, world);
   if (world.phase === 'finishing') drawFinishFlash(ctx, world);

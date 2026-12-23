@@ -1,0 +1,8 @@
+{
+  "name": "lowtide",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/rules.test.js"
+  }
+}

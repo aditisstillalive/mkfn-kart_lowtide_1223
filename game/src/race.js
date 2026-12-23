@@ -20,9 +20,23 @@ const geoCache = new Map();
 function courseFor(trackIndex) {
   if (!geoCache.has(trackIndex)) {
     const geo = buildTrackGeometry(TRACKS[trackIndex]);
+    geo.checkpoints = placeCheckpoints(geo);
     geoCache.set(trackIndex, { geo, field: buildHeightfield(geo, 11 + trackIndex * 5) });
   }
   return geoCache.get(trackIndex);
+}
+
+// Three gates a lap must pass in order, at its quarters; a gate that falls on a stretch a sandbar
+// skips moves to just past that bar's exit, so shortcuts stay legal and water cuts don't.
+export function placeCheckpoints(geo) {
+  return [0.25, 0.5, 0.75].map((f) => {
+    let idx = Math.floor(geo.n * f);
+    for (const bar of geo.sandbars) {
+      const into = (idx - bar.entryIdx + geo.n) % geo.n, span = (bar.exitIdx - bar.entryIdx + geo.n) % geo.n;
+      if (into <= span) idx = (bar.exitIdx + 4) % geo.n;
+    }
+    return idx;
+  }).sort((a, b) => a - b);
 }
 
 export function gridSlot(geo, slot) {
@@ -57,7 +71,7 @@ export function createRace({ trackIndex = 0, playerKart = 0, seed = 1, allAi = f
     hazards: [], events: [], skids: [], banners: [],
     particles: createParticles(),
     phase: 'countdown', countdown: RACE.countdown, raceTime: 0, time: 0, finishTime: 0,
-    laps: RACE.laps, tideDirty: true,
+    laps: RACE.laps,
   };
 }
 
@@ -69,7 +83,18 @@ function updateProgress(world, kart) {
   if (delta < -geo.n / 2) delta += geo.n;
   kart.total += delta * geo.step;
   kart.sampleIdx = near.idx;
-  kart.offTrack = near.dist > geo.halfWidth;
+  // Gates: drive through the next one (within reach of its centre) to pass it; until then progress
+  // stops at it, so cutting across the water past a gate gains nothing.
+  const gates = geo.checkpoints || [];
+  const next = kart.gate ?? 0;
+  if (next < gates.length) {
+    const g = gates[next];
+    if (Math.hypot(kart.x - geo.x[g], kart.y - geo.y[g]) < geo.halfWidth + 60) kart.gate = next + 1;
+    else {
+      const cap = (kart.bestLapReached ?? 0) * geo.length + g * geo.step + 24;
+      if (kart.total > cap) { kart.total = cap; kart.sampleIdx = g; }
+    }
+  }
   // Count each sandbar crossed, once per bar per lap.
   const barId = world.field.bar[cellAt(world.field, kart.x, kart.y)];
   if (barId && sandbarOpen(geo.sandbars[barId - 1], world.tide)) {
@@ -79,8 +104,9 @@ function updateProgress(world, kart) {
   }
   const lapAfter = Math.floor(kart.total / geo.length);
   // Only a new highest lap counts: backing over the line and crossing it again logs nothing.
-  if (lapAfter > (kart.bestLapReached ?? 0) && !kart.finished) {
+  if (lapAfter > (kart.bestLapReached ?? 0) && !kart.finished && (kart.gate ?? 0) >= gates.length) {
     kart.bestLapReached = lapAfter;
+    kart.gate = 0;
     kart.lapTimes.push(world.raceTime - kart.lapStart);
     kart.lapStart = world.raceTime;
     if (lapAfter >= world.laps) {
@@ -118,7 +144,9 @@ export function stepRace(world, playerIntent, dt) {
   world.time += dt;
   world.events.length = 0;
   if (world.phase === 'countdown') {
+    const before = Math.ceil(world.countdown);
     world.countdown -= dt;
+    if (Math.ceil(world.countdown) < before && world.countdown > 0) world.events.push({ kind: 'beep' });
     if (world.countdown <= 0) { world.phase = 'racing'; world.events.push({ kind: 'go' }); announceTide(world); }
     // Karts sit on the grid; holding throttle revs the engine only.
     return;
@@ -126,6 +154,7 @@ export function stepRace(world, playerIntent, dt) {
   world.raceTime += dt;
   for (const k of world.karts) {
     k.rouletteT = Math.max(0, k.rouletteT - dt);
+    k.itemCooldown = Math.max(0, (k.itemCooldown || 0) - dt);
     // A finished player hands the wheel to an autopilot for the victory lap.
     if (k.finished && !k.ai) k.ai = createAiBrain(k.spec, makeRng(97));
     let intent = k.ai ? aiIntent(k, world, dt) : playerIntent;
@@ -141,8 +170,11 @@ export function stepRace(world, playerIntent, dt) {
   rankKarts(world);
 
   const leaderLap = Math.max(...world.karts.map((k) => Math.floor(k.total / world.geo.length)));
-  if (setTideLap(world.tide, Math.min(world.laps - 1, leaderLap), world.raceTime)) announceTide(world);
-  if (updateTide(world.tide, dt)) world.tideDirty = true;
+  if (setTideLap(world.tide, Math.min(world.laps - 1, leaderLap), world.raceTime)) {
+    announceTide(world);
+    world.events.push({ kind: 'tide', rising: world.tide.to > world.tide.from });
+  }
+  updateTide(world.tide, dt);
 
   for (const e of world.events) emitEventParticles(world, e);
   updateParticles(world.particles, dt);

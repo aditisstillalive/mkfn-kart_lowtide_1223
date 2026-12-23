@@ -3,15 +3,16 @@
 // gull dives and tide surges. Using an item hands its effect to the hazard system.
 
 import { giveBoost } from './kart.js';
+import { cancelDrift } from './drift.js';
 import { spawnKelp, spawnAnchor, spawnGull } from './hazards.js';
 
 export const ITEMS = {
-  clam: { name: 'CLAM BOOST', color: '#ffe680', icon: 'clam', odds: [28, 14], blurb: 'burst of speed (x3 at the back)' },
-  kelp: { name: 'KELP SLICK', color: '#3fbf5a', icon: 'kelp', odds: [36, 4], blurb: 'drop a slick that spins the next kart' },
-  buoy: { name: 'BUOY SHIELD', color: '#ff6a3d', icon: 'buoy', odds: [30, 6], blurb: 'blocks one hit' },
-  anchor: { name: 'ANCHOR DROP', color: '#b8c4d6', icon: 'anchor', odds: [6, 20], blurb: 'lob ahead; ring shows where it lands' },
-  gull: { name: 'GULL DIVE', color: '#f4f4f4', icon: 'gull', odds: [0, 26], blurb: 'a gull hunts the kart ahead' },
-  surge: { name: 'TIDE SURGE', color: '#36d6ff', icon: 'surge', odds: [0, 30], blurb: 'ride a wave, bowl karts over' },
+  clam: { name: 'CLAM BOOST', color: '#ffe680', odds: [28, 14], blurb: 'burst of speed (x3 at the back)' },
+  kelp: { name: 'KELP SLICK', color: '#3fbf5a', odds: [36, 4], blurb: 'drop a slick that spins the next kart' },
+  buoy: { name: 'BUOY SHIELD', color: '#ff6a3d', odds: [30, 6], blurb: 'blocks one hit' },
+  anchor: { name: 'ANCHOR DROP', color: '#b8c4d6', odds: [6, 20], blurb: 'lob ahead; ring shows where it lands' },
+  gull: { name: 'GULL DIVE', color: '#f4f4f4', odds: [0, 26], blurb: 'a gull hunts the kart ahead' },
+  surge: { name: 'TIDE SURGE', color: '#36d6ff', odds: [0, 30], blurb: 'ride a wave, bowl karts over' },
 };
 
 export const ITEM_ORDER = ['clam', 'kelp', 'buoy', 'anchor', 'gull', 'surge'];
@@ -43,16 +44,22 @@ export function grantItem(kart, id, count) {
 }
 
 export function useItem(kart, world) {
-  if (!kart.item || kart.rouletteT > 0 || kart.spinT > 0) return false;
+  if (!kart.item || kart.rouletteT > 0 || kart.spinT > 0 || kart.itemCooldown > 0) return false;
   const id = kart.item;
   if (id === 'clam') giveBoost(kart, 1.1, 2);
   else if (id === 'kelp') spawnKelp(world, kart);
   else if (id === 'buoy') kart.shield = true;
   else if (id === 'anchor') spawnAnchor(world, kart);
   else if (id === 'gull') spawnGull(world, kart);
-  else if (id === 'surge') { kart.surgeT = 2.3; kart.drift.active = false; }
+  else if (id === 'surge') {
+    // The wave takes over: any drift ends without paying out, and must be pressed afresh.
+    kart.surgeT = 2.3;
+    cancelDrift(kart.drift);
+    kart.drift.blocked = true;
+  }
   world.events.push({ kind: 'item', id, kart });
   kart.itemCount--;
   if (kart.itemCount <= 0) kart.item = null;
+  else kart.itemCooldown = 0.45; // stacked clams: a beat between each
   return true;
 }

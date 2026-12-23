@@ -6,7 +6,7 @@ import { RACE } from './config.js';
 const OPEN_MARGIN = 0.04;
 
 export function createTide(schedule) {
-  return { schedule, lap: 0, level: schedule[0], from: schedule[0], to: schedule[0], t: 1, turnedAt: -99, highMark: schedule[0] };
+  return { schedule, lap: 0, level: schedule[0], from: schedule[0], to: schedule[0], t: 1, turnedAt: -99 };
 }
 
 export function tideWord(level) {
@@ -31,7 +31,6 @@ export function updateTide(tide, dt) {
   tide.t = Math.min(1, tide.t + dt / RACE.tideTurnSeconds);
   const e = tide.t * tide.t * (3 - 2 * tide.t);
   tide.level = tide.from + (tide.to - tide.from) * e;
-  tide.highMark = Math.max(tide.highMark ?? tide.schedule[0], tide.level);
   return true;
 }
 
@@ -44,6 +43,3 @@ export function sandbarOpen(bar, tide) {
 }
 
 // True while the water is rising (flood) rather than falling (ebb).
-export function tideRising(tide) {
-  return tide.to > tide.from && tide.t < 1;
-}

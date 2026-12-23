@@ -61,7 +61,6 @@ function pickShortcut(kart, world) {
     const margin = 0.02 + (1 - kart.ai.nerve) * 0.08;
     if (!sandbarOpenAt({ crest: bar.crest - margin }, world.tide.level)) continue;
     if (kart.ai.rng.next() > 0.35 + kart.ai.nerve * 0.6) continue;
-    // Ride the road to the bar mouth, then swing onto the crest: the turn-in is where you drift.
     return { bar, step: 0 };
   }
   return null;
@@ -114,8 +113,7 @@ export function aiIntent(kart, world, dt) {
   const diff = wrapAngle(want - kart.heading);
   intent.steer = Math.max(-1, Math.min(1, diff * 2.6));
 
-  // Drift through bends that need more than a gentle steer; let go once lined up.
-  // Never start one onto a point too close to reach, and cash a full charge rather than circle.
+  // Drift through real bends, never onto a point too close; cash a full charge rather than circle.
   const targetDist = Math.hypot(tx - kart.x, ty - kart.y);
   // On a bar, carry the drift from the turn-in along the crest (counter-steering) until it pays a tier.
   const onCrest = ai.shortcut && ai.shortcut.step > 0 && alongPath(ai.shortcut.bar.path, kart.x, kart.y).off < ai.shortcut.bar.radius;

@@ -13,16 +13,17 @@ export function createKart(spec, index, x, y, heading) {
     drift: createDriftState(),
     boostT: 0, boostTier: 0, spinT: 0, spinFrom: 0, immuneT: 0, surgeT: 0,
     shield: false, item: null, itemCount: 0, rouletteT: 0,
-    surface: 'road', lastSurface: 'road',
+    surface: 'road',
     total: 0, sampleIdx: 0, lap: 0, finished: false, finishTime: 0, lapTimes: [], lapStart: 0,
     place: index + 1, hits: 0, shortcuts: 0, onBar: -1,
     isPlayer: false, ai: null, slip: 0,
   };
 }
 
+// A boost never shortens or downgrades one already running.
 export function giveBoost(kart, seconds, tier = 0) {
+  kart.boostTier = kart.boostT > 0 ? Math.max(kart.boostTier, tier) : tier;
   kart.boostT = Math.max(kart.boostT, seconds);
-  kart.boostTier = tier;
 }
 
 // A hit spins the kart once. Returns true if it took effect.
@@ -31,7 +32,6 @@ export function spinOut(kart) {
   if (kart.shield) {
     kart.shield = false;
     kart.immuneT = 0.6;
-    kart.shieldPop = 0.4;
     return false;
   }
   kart.spinT = SPIN.duration;
@@ -47,7 +47,6 @@ export function spinOut(kart) {
 export function stepKart(kart, intent, world, dt) {
   const kind = surfaceKindAt(world, kart.x, kart.y);
   const surf = SURFACES[kind];
-  kart.lastSurface = kart.surface;
   kart.surface = kind;
 
   const cos = Math.cos(kart.heading), sin = Math.sin(kart.heading);
@@ -55,7 +54,6 @@ export function stepKart(kart, intent, world, dt) {
   let vl = -kart.vx * sin + kart.vy * cos;
 
   kart.immuneT = Math.max(0, kart.immuneT - dt);
-  kart.shieldPop = Math.max(0, (kart.shieldPop || 0) - dt);
   if (kart.spinT > 0) {
     kart.spinT -= dt;
     const p = 1 - Math.max(0, kart.spinT) / SPIN.duration;
@@ -65,7 +63,8 @@ export function stepKart(kart, intent, world, dt) {
     vl *= Math.exp(-4 * dt);
   } else {
     const boosting = kart.boostT > 0 || kart.surgeT > 0;
-    const surfSpeed = boosting ? Math.max(surf.speed, 0.92) : surf.speed;
+    // A boost lifts you over soft sand and shallows, but deep water still holds you back.
+    const surfSpeed = boosting && kart.surface !== 'deep' ? Math.max(surf.speed, 0.92) : surf.speed;
     const maxV = KART.maxSpeed * (kart.ai ? kart.ai.skill : 1) * surfSpeed * (boosting ? (kart.surgeT > 0 ? 1.55 : KART.boostMul) : 1);
     if (intent.throttle && vf < maxV) vf += (KART.accel * surf.accel + (boosting ? KART.boostAccel : 0)) * dt;
     if (intent.brake) vf -= (vf > 0 ? KART.brake : KART.accel * 0.6) * dt;

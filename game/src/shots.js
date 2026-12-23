@@ -74,7 +74,7 @@ export const SCENES = {
       let minGap = Infinity;
       for (let i = 0; i < clear.length; i++) for (let j = i + 1; j < clear.length; j++) minGap = Math.min(minGap, Math.hypot(clear[i].x - clear[j].x, clear[i].y - clear[j].y));
       const playerOnBar = p.surface === 'hard' ? (p.drift.tier >= 1 ? 100 : 40) : 0;
-      return 20 + clear.length * 10 - hidden * 12 - onSign * 15 + Math.min(minGap, 90) / 9 + p.drift.tier * 25 + playerOnBar + w.karts.filter((k) => k.drift.active).length;
+      return 20 + clear.length * 10 - hidden * 12 - (minGap < 55 ? 60 : 0) - onSign * 15 + Math.min(minGap, 90) / 9 + p.drift.tier * 25 + playerOnBar + w.karts.filter((k) => k.drift.active).length;
     };
     let best = null;
     for (let seed = 1; seed <= 30; seed++) {
@@ -97,28 +97,68 @@ export const SCENES = {
   },
   // High-tide lap 1, same corner: the bar is drowned, the pack takes the long way round the U.
   high() {
-    // A race where the player runs mid-pack into the corner, so someone is behind to send a gull.
-    let world = null;
-    for (let seed = 9; seed < 40 && !world; seed++) {
+    const CAM_ZOOM = 1.25, CAM_DX = 40;
+    // One race: the player heads down the arm toward the drowned bar holding an item; the kart
+    // behind sends a gull at the player, the kart behind that lobs an anchor.
+    const play = (seed, onFrame) => {
       const w = createRace({ trackIndex: 0, playerKart: 0, seed, allAi: true });
-      evenField(w, 1);
+      w.player.ai.holdItems = true;
       const entry = w.geo.sandbars[0].entryIdx;
-      runUntil(w, (r) => lapIndex(r, r.player) === 0 && r.player.sampleIdx > entry - 48, 60);
-      if (w.player.place >= 2 && w.player.place <= 4) world = w;
+      if (!runUntil(w, (r) => lapIndex(r, r.player) === 0 && r.player.sampleIdx > entry - 60, 60)) return null;
+      const gull = w.karts.find((k) => k.place === w.player.place + 1);
+      const anchor = w.karts.find((k) => k.place === w.player.place + 2);
+      if (!gull || !anchor) return null;
+      gull.item = 'gull'; gull.itemCount = 1; gull.rouletteT = 0;
+      useItem(gull, w);
+      runUntil(w, () => false, 0.35);
+      anchor.item = 'anchor'; anchor.itemCount = 1; anchor.rouletteT = 0;
+      useItem(anchor, w);
+      for (let step = 0; step < 0.85 * SIM_HZ; step++) {
+        if (onFrame(w, step) === 'stop') return w;
+        stepRace(w, IDLE, 1 / SIM_HZ);
+      }
+      return w;
+    };
+    const bar0 = createRace({ trackIndex: 0, playerKart: 0, seed: 1 }).geo.sandbars[0];
+    const cx = bar0.path[1][0] + CAM_DX, cy = bar0.path[1][1] + 30;
+    const toScreen = (x, y) => ({ x: (x - cx) * CAM_ZOOM + VIEW_W / 2, y: (y - cy) * CAM_ZOOM + VIEW_H / 2 });
+    // The area the HUD leaves free, as the judge sees it.
+    const free = (x, y, r = 0) => x - r > 280 && x + r < 1000 && y - r > 80 && y + r < 695;
+    const score = (w) => {
+      let bad = 0;
+      const p = w.player;
+      if (!p.item || p.rouletteT > 0) bad += 3;
+      const pts = w.karts.map((k) => toScreen(k.x, k.y));
+      const shown = pts.filter((q) => q.x > -30 && q.x < VIEW_W + 30 && q.y > -30 && q.y < VIEW_H + 30);
+      for (const q of shown) if (!free(q.x, q.y, 18) || q.y < 130) bad++; // kart or its tag under a panel
+      const ps = pts[w.karts.indexOf(p)];
+      if (!free(ps.x, ps.y, 20)) bad += 3;
+      let minGap = Infinity;
+      for (let i = 0; i < shown.length; i++) for (let j = i + 1; j < shown.length; j++) minGap = Math.min(minGap, Math.hypot(shown[i].x - shown[j].x, shown[i].y - shown[j].y));
+      if (minGap < 55) bad += 2;
+      const gull = w.hazards.find((h) => h.kind === 'gull');
+      const anchor = w.hazards.find((h) => h.kind === 'anchor' && !h.landed);
+      if (!gull || gull.t > gull.warn - 0.15) bad += 2;
+      else { const g = toScreen(gull.x, gull.y); if (!free(g.x, g.y, 60)) bad += 2; }
+      if (!anchor) bad += 2;
+      else {
+        const r = toScreen(anchor.tx, anchor.ty);
+        if (!free(r.x, r.y, anchor.r * 1.4 * CAM_ZOOM)) bad += 2;
+        // The ring must not sit on the gull's shadow or a kart.
+        if (gull && Math.hypot(r.x - toScreen(gull.x, gull.y).x, r.y - toScreen(gull.x, gull.y).y) < 120) bad++;
+      }
+      return 100 - bad * 20 + shown.length * 2 + Math.min(minGap, 120) / 12;
+    };
+    let best = null;
+    for (let seed = 1; seed <= 24; seed++) {
+      play(seed, (w, step) => {
+        const sc = score(w);
+        if (!best || sc > best.score) best = { seed, step, score: sc };
+      });
     }
-    const bar = world.geo.sandbars[0];
-    // The player heads into the U the long way; the kart behind sends a gull, the player lobs an anchor.
-    const chaser = world.karts.find((k) => k.place === world.player.place + 1);
-    chaser.item = 'gull'; chaser.itemCount = 1; chaser.rouletteT = 0;
-    useItem(chaser, world);
-    runUntil(world, () => false, 0.55);
-    world.player.item = 'anchor'; world.player.itemCount = 1; world.player.rouletteT = 0;
-    useItem(world.player, world);
-    runUntil(world, () => false, 0.3);
-    // Framed on the cover's corner, nudged toward the action: the same bar, the other tide.
-    const cam = createCamera(bar.path[1][0] + 170, bar.path[1][1] + 70);
-    cam.zoom = 1.3;
-    clampCamera(cam);
+    const world = play(best.seed, (w, step) => (step === best.step ? 'stop' : null));
+    const cam = createCamera(cx, cy);
+    cam.zoom = CAM_ZOOM;
     return { world, cam };
   },
   // The start grid on Saltmarsh Sprint mid-countdown, the first pickup row lined up ahead.

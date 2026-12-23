@@ -88,7 +88,8 @@ function tagLabel(k) {
 export function drawKartTags(ctx, karts, zoom) {
   ctx.save();
   ctx.font = '800 13px system-ui, sans-serif';
-  const placed = [];
+  // Every kart body is an obstacle too, so a tag never hides another kart.
+  const placed = karts.map((k) => ({ x0: (k.x - 19) * zoom, x1: (k.x + 19) * zoom, y0: (k.y - 17) * zoom, y1: (k.y + 17) * zoom }));
   const lifts = new Map();
   for (const k of [...karts].sort((a, b) => b.y - a.y)) {
     const w = ctx.measureText(tagLabel(k)).width + 12;
